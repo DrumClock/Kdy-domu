@@ -95,7 +95,7 @@ Placená pauza se počítá jako práce, takže odchod **neposouvá**. Když vý
 
 **Příklad:** začátek 7:39, směna 8 h, svačina 0:30 neplacená → odchod **16:09**.
 
-Karta „Odchod domů" je na hlavní stránce pod píchačkami. **Když směna běží**, začátek se bere z prvního Příchodu. **Když směna neběží**, objeví se pod tlačítky pole **Začátek** pro ruční výpočet „co kdyby". Ruční začátek se neukládá.
+Karta „Odchod domů" je na hlavní stránce pod píchačkou. **Když směna běží**, začátek se bere z prvního Příchodu. **Když směna neběží**, objeví se pod tlačítkem pole **Začátek** pro ruční výpočet „co kdyby". Ruční začátek se neukládá.
 
 ---
 
@@ -121,10 +121,11 @@ Appka rozumí parametrům v adrese, takže přiložením telefonu k NFC štítku
 
 | URL na štítku | Co udělá |
 | --- | --- |
-| `https://drumclock.github.io/Kdy-domu/?prichod` | Píchne **Příchod** (začátek směny / návrat z přerušení) |
-| `https://drumclock.github.io/Kdy-domu/?odchod` | Píchne **Odchod** (přerušení / konec směny) |
+| `https://drumclock.github.io/Kdy-domu/?pich` | **Jeden čip na obojí** — sám pozná: směna neběží → **Příchod**, běží → **Odchod** |
+| `https://drumclock.github.io/Kdy-domu/?prichod` | Vždy **Příchod** (začátek směny / návrat z přerušení) |
+| `https://drumclock.github.io/Kdy-domu/?odchod` | Vždy **Odchod** (přerušení / konec směny) |
 
-Po přiložení se píchnutí zapíše, appka aktualizuje stav a parametr se z adresy odstraní (refresh ho už nezopakuje). Ideální je jeden štítek `?prichod` u příchodu a druhý `?odchod` u odchodu.
+Po přiložení se píchnutí zapíše, appka aktualizuje stav a parametr se z adresy odstraní (refresh ho už nezopakuje). Nejpohodlnější je **jeden čip s `?pich`** (zvládne příchod i odchod); kdo chce, může mít dva oddělené (`?prichod` a `?odchod`).
 
 **Jak štítek zapsat:** pořiď si prázdný NFC tag a v appce jako **NFC Tools** (Android) zapiš na tag zvolenou URL jako záznam typu *URL/URI*. iPhone umí NFC URL číst sám; k zápisu použij podobnou appku. Štítek pak nalep třeba ke skříňce nebo píchačkám.
 
@@ -138,7 +139,7 @@ Nahoře jsou čtyři tlačítka (kalendář, historie, QR, nápověda). Mezi **H
 
 Appka funguje jako jednoduché píchačky včetně přerušení.
 
-**Ovládání** — tlačítka **Příchod** (zelené) a **Odchod** (červené), nebo NFC štítky `?prichod` / `?odchod`. Pod tlačítky běží živý stav: *„V práci od 7:40 · odpracováno 2:15"* nebo *„Konec 16:10 · odpracováno 8:00 · přesčas +0:00"*.
+**Ovládání** — jedno velké tlačítko, které samo pozná, co píchnout: **Příchod** (zelené), když směna neběží, a **Odchod** (červené), když jsi v práci (stejná logika jako NFC štítek `?pich`). Pod tlačítkem běží živý stav: *„V práci od 7:40 · odpracováno 2:15"* nebo *„Konec 16:10 · odpracováno 8:00 · přesčas +0:00"*.
 
 **Logika dne**
 - První **Příchod** = začátek směny (z něj se počítá karta „Odchod domů" na hlavní stránce).
@@ -158,7 +159,7 @@ Přesčas dělá **jen práce nad plán**. Příklad (plán 6 h, práce 5:05): *
 - **Paragraf**, **Nemoc**, **Dovolená**, **Svátek** — nepočítají se do odpracováno ani přesčasu. **Dovolená a Nemoc** jdou zadat **od–do** (soboty a neděle se přeskočí).
 - **Náhradní volno (celý den)** — přičte délku směny do odpracováno a odečte z přesčasu.
 
-Tlačítka se sama zapínají/vypínají podle stavu, takže se nedá přihlásit dvakrát ani odejít bez přihlášení.
+Tlačítko se samo přepíná podle stavu (Příchod ↔ Odchod), takže se nedá přihlásit dvakrát ani odejít bez přihlášení.
 
 **Přes půlnoc** — noční směna se páruje správně: píchnutí po půlnoci se přiřadí k rozjeté směně, ne k novému dni.
 

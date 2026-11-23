@@ -72,8 +72,8 @@
     <section>
       <h2><span class="ic">🟢</span> Píchačky</h2>
       <ul>
+        <li>Jedno velké tlačítko samo pozná, co píchnout: <span class="pill in">Příchod</span> (zeleně), když směna neběží, a <span class="pill out">Odchod</span> (červeně), když jsi v práci.</li>
         <li><span class="pill in">Příchod</span> = začátek směny. Každý další <span class="pill out">Odchod</span> → <span class="pill in">Příchod</span> uprostřed je <b>přerušení</b>. Poslední <span class="pill out">Odchod</span> = konec.</li>
-        <li>Tlačítka se sama přepínají — nejde se přihlásit dvakrát ani odejít bez přihlášení.</li>
         <li><b>Odpracováno</b> = (konec − začátek) − přerušení − neplacená svačina. <b>Přesčas</b> = odpracováno − zvolená délka směny.</li>
         <li><b>Svačina</b> se odečítá jen když je čistá práce <b>nad 6 h</b> (zákoník práce). Do 6:00 se neodečítá, od 6:01 se odečte celá.</li>
         <li>Noční směna <b>přes půlnoc</b> se spáruje sama.</li>
@@ -83,7 +83,7 @@
     <section>
       <h2><span class="ic">🏠</span> Odchod domů (plánovač)</h2>
       <p>Na hlavní stránce pod píchačkami je <b>karta odchodu</b> s živým odpočtem <b>Zbývá</b> (červeně) / <b>Přesčas</b> (zeleně). Počítá se z <b>Pracovní doby</b> a <b>Svačiny</b>.</p>
-      <p><b>Když směna běží</b>, začátek se vezme sám z prvního Příchodu. <b>Když směna neběží</b>, objeví se pod tlačítky pole <b>Začátek</b> pro ruční výpočet „co kdyby".</p>
+      <p><b>Když směna běží</b>, začátek se vezme sám z prvního Příchodu. <b>Když směna neběží</b>, objeví se pod tlačítkem pole <b>Začátek</b> pro ruční výpočet „co kdyby".</p>
       <p class="muted">Ruční začátek se neukládá, slouží jen pro výpočet.</p>
     </section>
 
@@ -151,17 +151,19 @@
       </ul>
     </section>
 
-<!--
     <section>
       <h2><span class="ic">📶</span> NFC štítky</h2>
-      <p>Na štítek zapiš (např. appkou NFC Tools) adresu:</p>
+      <p>Na štítek zapiš (např. appkou NFC Tools) adresu. <b>Jeden čip na obojí:</b></p>
       <ul>
-        <li><span class="tag">…/Kdy-domu/?prichod</span> → píchne Příchod</li>
-        <li><span class="tag">…/Kdy-domu/?odchod</span> → píchne Odchod</li>
+        <li><span class="tag">…/Kdy-domu/?pich</span> → sám pozná: směna neběží = <b>Příchod</b>, běží = <b>Odchod</b></li>
+      </ul>
+      <p class="muted">Nebo dva oddělené čipy:</p>
+      <ul>
+        <li><span class="tag">…/Kdy-domu/?prichod</span> → vždy Příchod</li>
+        <li><span class="tag">…/Kdy-domu/?odchod</span> → vždy Odchod</li>
       </ul>
       <p class="muted">Přiložením telefonu se píchnutí zapíše. Funguje i offline (appka musí být aspoň jednou otevřená online).</p>
     </section>
--->
 
     <section>
       <h2><span class="ic">👆</span> Přejíždění (swipe)</h2>

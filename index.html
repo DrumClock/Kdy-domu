@@ -226,12 +226,14 @@
   .actions{ display:flex; gap:10px; margin-top:2px; }
   .punch{ display:flex; gap:10px; margin-top:2px; }
   .punch-btn{
-    flex:1; padding:13px 10px; border:none; border-radius:12px;
-    font-size:16px; font-weight:700; cursor:pointer; color:#1c1726;
+    flex:1; padding:22px 10px; border:none; border-radius:14px;
+    font-size:22px; font-weight:800; letter-spacing:.01em;
+    cursor:pointer; color:#1c1726;
+    transition:background .15s;
   }
   .punch-btn.in{ background:var(--green); }
   .punch-btn.out{ background:var(--red); }
-  .punch-btn:disabled{ opacity:.38; cursor:default; }
+  .punch-btn:active{ transform:translateY(1px); }
   .punch-bar{ display:flex; align-items:center; justify-content:center; gap:10px; margin-top:2px; }
   .punch2{ display:flex; gap:10px; margin-top:8px; }
   .mark-btn{ flex:1; padding:9px 8px; border:1px solid var(--line); border-radius:12px;
@@ -540,7 +542,7 @@
     .now-lbl{margin-top:clamp(6px,1vh,10px);padding-top:clamp(6px,1vh,10px);min-height:0;margin-bottom:4px}
     .now{font-size:clamp(18px,6vw,26px);min-height:24px}
     .act-btn{padding:10px 8px;font-size:13px}
-    .punch-btn{padding:11px 8px;font-size:15px}
+    .punch-btn{padding:18px 8px;font-size:20px}
     .mark-btn{padding:8px 6px}
     .punch2{margin-top:6px}
     .init-item input{padding:8px 10px}
@@ -586,8 +588,7 @@
     <h1>Osobní píchačka</h1>
 
     <div class="punch">
-      <button type="button" class="punch-btn in" id="inBtn">Příchod</button>
-      <button type="button" class="punch-btn out" id="outBtn">Odchod</button>
+      <button type="button" class="punch-btn in" id="punchBtn">Příchod</button>
     </div>
     <div class="punch-bar">
       <span class="status-txt" id="statusTxt"></span>
@@ -909,8 +910,7 @@
 
   // ===== Píchačky: příchod / odchod / přerušení =====
   const PUNCH_KEY = 'kdyDomu.punch';
-  const inBtn    = document.getElementById('inBtn');
-  const outBtn   = document.getElementById('outBtn');
+  const punchBtn = document.getElementById('punchBtn');
   const histBtn  = document.getElementById('histBtn');
   const histEl   = document.getElementById('history');
   const histClose= document.getElementById('histClose');
@@ -1227,6 +1227,13 @@
     renderStatus(); renderHistory();
   }
 
+  function setPunchBtn(kind){
+    const out = kind === 'out';
+    punchBtn.textContent = out ? 'Odchod' : 'Příchod';
+    punchBtn.classList.toggle('out', out);
+    punchBtn.classList.toggle('in', !out);
+  }
+
   function renderStatus(){
     const store = loadPunch();
     const today = store[ymd(new Date())];
@@ -1234,20 +1241,20 @@
     const s = daySummary(store[currentKey(store)], currentKey(store));
     if(s && s.special){
       statusTxt.innerHTML = 'Dnes: <b>' + (TYPE_LABELS[s.type] || s.type) + '</b>';
-      inBtn.disabled = false; outBtn.disabled = true;
+      setPunchBtn('in');
       return;
     }
-    if(!s){ statusTxt.textContent = 'Dnes nezaznamenáno'; inBtn.disabled=false; outBtn.disabled=true; return; }
+    if(!s){ statusTxt.textContent = 'Dnes nezaznamenáno'; setPunchBtn('in'); return; }
     if(s.open){
       const off = s.breaks + s.snack;
       statusTxt.innerHTML = 'V práci od <b>' + hhmm(s.start) + '</b> · odpracováno <b>' + dur(s.worked) + '</b>'
         + (off ? ' · pauza ' + dur(off) : '');
-      inBtn.disabled = true; outBtn.disabled = false;
+      setPunchBtn('out');
     } else {
       let txt = 'Konec <b>' + hhmm(s.end) + '</b> · odpracováno <b>' + dur(s.worked) + '</b>';
       if(s.over != null) txt += ' · přesčas <b class="' + diffClass(s.over) + '">' + sdur(s.over) + '</b>';
       statusTxt.innerHTML = txt;
-      inBtn.disabled = false; outBtn.disabled = true;
+      setPunchBtn('in');
     }
   }
 
@@ -1614,8 +1621,7 @@
   }
   function cancelEdit(){ editDate = editKey = editArr = null; renderHistory(); }
 
-  inBtn.addEventListener('click',  () => addPunch('in'));
-  outBtn.addEventListener('click', () => addPunch('out'));
+  punchBtn.addEventListener('click', () => addPunch(nextPunchKind()));
 
   function markLabel(t){ return t === 'nemoc' ? 'Nemoc' : 'Paragraf'; }
   function setDayType(type){
@@ -1751,7 +1757,7 @@
   });
 
   // ===== parametry v URL (pro NFC tag) =====
-  // ?prichod → píchni příchod     ?odchod → píchni odchod
+  // ?pich → sám pozná příchod/odchod · ?prichod → příchod · ?odchod → odchod
   startEl.addEventListener('input', () => { calc(); });
   brkInput.addEventListener('input', () => { saveSettings(); calcMain(); calc(); });
   paidEl.addEventListener('change', () => { saveSettings(); calcMain(); calc(); });
@@ -1762,9 +1768,17 @@
   syncSeg();
   calc();
   const params = new URLSearchParams(location.search);
+  // jeden NFC čip: ?pich → sám pozná příchod/odchod (běží směna → odchod, jinak příchod)
+  function nextPunchKind(){
+    const store = loadPunch();
+    const key = activeShiftKey(store);
+    const arr = key && store[key] && store[key].punches;
+    return (arr && arr.length && arr[arr.length-1].k === 'in') ? 'out' : 'in';
+  }
+  if(params.has('pich')) addPunch(nextPunchKind());
   if(params.has('prichod')) addPunch('in');
   if(params.has('odchod'))  addPunch('out');
-  if((params.has('prichod') || params.has('odchod')) && history.replaceState){
+  if((params.has('pich') || params.has('prichod') || params.has('odchod')) && history.replaceState){
     history.replaceState(null, '', location.pathname);   // vyčisti URL
   }
   renderStatus();
