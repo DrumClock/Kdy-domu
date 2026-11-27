@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Nápověda – Osobní píchačka</title>
+<style>
+  :root{
+    --bg:#1c1726; --panel:#251d33; --line:#3a2f4d;
+    --ink:#efe9df; --muted:#9a8fae; --amber:#ffb020;
+    --green:#43c67d; --red:#ff5c6c;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{min-height:100%}
+  body{
+    background:radial-gradient(120% 60% at 50% -10%, #2a2138 0%, var(--bg) 55%);
+    background-attachment:fixed;
+    color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,sans-serif;
+    line-height:1.55;
+    padding:calc(24px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:520px;margin:0 auto}
+  .eyebrow{font-size:12px;letter-spacing:.28em;text-transform:uppercase;color:var(--amber);font-weight:600;text-align:center;margin-bottom:6px}
+  h1{font-size:26px;font-weight:700;text-align:center;margin-bottom:24px}
+  section{
+    background:var(--panel);border:1px solid var(--line);border-radius:16px;
+    padding:16px 18px;margin-bottom:14px;
+  }
+  h2{font-size:16px;font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:8px}
+  h2 .ic{font-size:15px}
+  p{font-size:14px;color:var(--ink);margin:0 0 8px}
+  p:last-child{margin-bottom:0}
+  ul{margin:0;padding-left:18px}
+  li{font-size:14px;margin:0 0 6px}
+  li:last-child{margin-bottom:0}
+  .muted{color:var(--muted)}
+  b{font-weight:600}
+  .tag{font-family:"SFMono-Regular","Consolas",monospace;font-size:13px;background:#160f20;border:1px solid var(--line);border-radius:6px;padding:1px 6px}
+  .pill{display:inline-block;font-weight:700;font-size:12px;border-radius:6px;padding:1px 8px;color:#1c1726}
+  .pill.in{background:var(--green)} .pill.out{background:var(--red)}
+  .bdg{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:6px;font-weight:700;font-size:12px;vertical-align:middle;color:#1c1726}
+  .bdg.para{background:var(--amber)} .bdg.nv{background:var(--green)}
+  .bdg.dov{background:#1e88e5;color:#fff} .bdg.svatek{background:#43c67d}
+  .bdg.nemoc{background:#fff;color:#c0143c}
+  .bdg.smena{background:#2a2138;border:1px solid var(--line)}
+  .bdg svg{width:15px;height:15px}
+  .leg{list-style:none;padding:0}
+  .leg li{display:flex;align-items:center;gap:10px;margin:7px 0}
+  .back{display:inline-block;margin-top:8px;color:var(--amber);text-decoration:none;font-size:14px;font-weight:600;text-align:center;width:100%}
+  .close{
+    position:fixed;
+    top:calc(env(safe-area-inset-top) + 14px);
+    right:calc(env(safe-area-inset-right) + 16px);
+    display:inline-flex; align-items:center; justify-content:center;
+    width:38px; height:38px; border-radius:11px;
+    color:var(--muted); text-decoration:none; font-size:20px; line-height:1;
+    border:1px solid var(--line); background:rgba(22,15,32,.55);
+    -webkit-backdrop-filter:blur(4px); backdrop-filter:blur(4px);
+    z-index:5;
+  }
+  .close:active{color:var(--ink); border-color:#5a4a76}
+  a{color:var(--amber)}
+</style>
+</head>
+<body>
+  <a class="close" href="index.html" aria-label="Zavřít" title="Zpět do aplikace">✕</a>
+  <div class="wrap">
+    <div class="eyebrow">Jak na to</div>
+    <h1>Nápověda</h1>
+
+    <section>
+      <h2><span class="ic">🟢</span> Píchačky</h2>
+      <ul>
+        <li><span class="pill in">Příchod</span> = začátek směny. Každý další <span class="pill out">Odchod</span> → <span class="pill in">Příchod</span> uprostřed je <b>přerušení</b>. Poslední <span class="pill out">Odchod</span> = konec.</li>
+        <li>Tlačítka se sama přepínají — nejde se přihlásit dvakrát ani odejít bez přihlášení.</li>
+        <li><b>Odpracováno</b> = (konec − začátek) − přerušení − neplacená svačina. <b>Přesčas</b> = odpracováno − zvolená délka směny.</li>
+        <li><b>Svačina</b> se odečítá jen když je čistá práce <b>nad 6 h</b> (zákoník práce). Do 6:00 se neodečítá, od 6:01 se odečte celá.</li>
+        <li>Noční směna <b>přes půlnoc</b> se spáruje sama.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2><span class="ic">🏠</span> Odchod domů (plánovač)</h2>
+      <p>Dole zadáš <b>Pracovní dobu</b> a <b>Svačinu</b>. <b>Začátek</b> se vezme z prvního Příchodu (dokud směna běží), nebo ho zadáš ručně. Nahoře uvidíš čas odchodu a živě <b>Zbývá</b> (červeně) nebo <b>Přesčas</b> (zeleně).</p>
+      <p class="muted">Ruční zadání začátku slouží jen pro tenhle výpočet, neukládá se. Po skončení směny je pole prázdné.</p>
+    </section>
+
+    <section>
+      <h2><span class="ic">🕘</span> Historie a editace</h2>
+      <ul>
+        <li>Nahoře <b>přepínač měsíce</b> (◀ ▶) se souhrnem <b>Odpracováno</b> a <b>Přesčas</b>; uprostřed seznam dní. Listovat jde i do budoucích měsíců (kde máš záznam).</li>
+        <li>Každý den má vpravo <b>ikony</b> podle obsahu: <span class="bdg smena"><svg viewBox="0 0 24 24" fill="none" stroke="#ffb020" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span> práce, <span class="bdg para">§</span> paragraf, <span class="bdg nv">NV</span> náhradní volno, <span class="bdg dov"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd54a" stroke-width="2"><circle cx="12" cy="12" r="4" fill="#ffd54a"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.5 1.5M17.6 17.6l1.5 1.5M19.1 4.9l-1.5 1.5M6.4 17.6l-1.5 1.5"/></svg></span> dovolená, <span class="bdg svatek"><svg viewBox="0 0 24 24" fill="none" stroke="#0f2e1c" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 3v3M16 3v3M8.5 14l2.2 2.2 4.3-4.4"/></svg></span> svátek, <span class="bdg nemoc"><svg viewBox="0 0 24 24" fill="#c0143c"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg></span> nemoc. U složeného dne se skládají pod sebe.</li>
+        <li>Tužka <b>✎</b> u dne = úprava: typ dne (dlaždice), časy, pracovní doba, svačina a <b>Zbytek do plné směny</b>.</li>
+        <li><b>➕</b> nahoře = dodatečně dopsat den (vybereš datum a typ).</li>
+        <li><b>Počáteční stavy</b> konta a dovolené zadáš na <b>hlavní obrazovce</b> dole (pod Svačinou).</li>
+        <li><b>Vymazat měsíc</b> smaže jen zobrazený měsíc. Mazání se potvrzuje.</li>
+      </ul>
+
+      <p><b>Zbytek do plné směny</b> — v úpravě <b>Směny</b> zadáš Příchod/Odchod odpracované doby a pod píchnutími je řádek ikon. Když neodpracuješ plnou směnu, vybereš, čím se schodek <b>dopočítá do plánu</b> — spočítá se sám. Přesčas dělá <b>jen práce nad plán</b>.</p>
+      <ul class="leg">
+        <li><span class="bdg para">§</span> <span><b>Paragraf</b> — doplní do plánu, neutrální (netvoří přesčas, nesahá na konta).</span></li>
+        <li><span class="bdg dov"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd54a" stroke-width="2"><circle cx="12" cy="12" r="4" fill="#ffd54a"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.5 1.5M17.6 17.6l1.5 1.5M19.1 4.9l-1.5 1.5M6.4 17.6l-1.5 1.5"/></svg></span> <span><b>Dovolená</b> — doplní do plánu a <b>odečte hodiny z konta dovolené</b>.</span></li>
+        <li><span class="bdg nv">NV</span> <span><b>Náhradní volno</b> — doplní do plánu, <b>přičte se do odpracováno</b> a <b>čerpá z konta přesčasů</b>.</span></li>
+        <li><span class="bdg svatek"><svg viewBox="0 0 24 24" fill="none" stroke="#0f2e1c" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 3v3M16 3v3M8.5 14l2.2 2.2 4.3-4.4"/></svg></span> <span><b>Svátek</b> — doplní do plánu, neutrální.</span></li>
+        <li><span class="bdg nemoc"><svg viewBox="0 0 24 24" fill="#c0143c"><path d="M10 3h4v7h7v4h-7v7h-4v-7H3v-4h7z"/></svg></span> <span><b>Nemoc</b> — doplní do plánu, neutrální.</span></li>
+      </ul>
+      <p class="muted">Příklad (plán 6 h, práce 5:05): <b>§</b> → §0:55 doplní, přesčas 0 · <b>NV</b> → odpracováno 6:00, přesčas −0:55.</p>
+
+      <h2><span class="ic">💰</span> Konto přesčasů</h2>
+      <ul>
+        <li>Karta <b>Konto</b> = kumulativní součet přesčasů + ruční <b>počáteční stav</b> (na hlavní obrazovce dole, např. <span class="tag">+12:00</span>).</li>
+        <li><b>Klasická směna (8/7:30/7 h)</b> — do konta jde celý přesčas; odchod dřív z konta ubere.</li>
+        <li><b>Zkrácená 6 h</b> — do konta jde <b>jen práce nad 8 h</b> (plná směna) a jen ten rozdíl; práce 6–8 h konto nemění a odchod dřív z konta neubere.</li>
+        <li><b>Náhradní volno</b> z konta čerpá (i napříč měsíci). Konto může jít i do mínusu. Zobrazený „přesčas" u dne zůstává vždy proti plánu dne.</li>
+      </ul>
+
+      <h2><span class="ic">🏖️</span> Konto dovolené</h2>
+      <ul>
+        <li>Karta <b>Dovolená</b> = <b>počáteční stav</b> (na hlavní obrazovce dole, v hodinách) − vyčerpaná dovolená. Ukazuje se v <b>hodinách i dnech</b> (dny podle délky směny 6/8 h).</li>
+        <li>Ubírá celodenní <b>Dovolená</b> i částečná (u směny <b>Zbytek do plné směny → Dovolená</b>).</li>
+        <li>Když máš dovolenou i v pozdějších měsících: <b>Rezervace</b> (kolik ještě ubyde, červeně) a <b>Zbytek</b> (co reálně zůstane, zeleně).</li>
+      </ul>
+
+      <h2><span class="ic">📅</span> Typy dnů</h2>
+      <ul>
+        <li>V úpravě přes <b>Typ dne</b> (dlaždice s ikonami): Směna, Paragraf, Nemoc, Dovolená, Svátek, Náhradní volno.</li>
+        <li><b>Dovolená</b> a <b>Nemoc</b> jdou zadat <b>od–do</b> (soboty a neděle se přeskočí).</li>
+        <li><b>Paragraf / Nemoc / Dovolená / Svátek</b> se nepočítají do odpracováno ani přesčasu.</li>
+        <li><b>Náhradní volno (celý den)</b> přičte délku směny do odpracováno a odečte z přesčasu.</li>
+        <li>Celodenní typy zadáš v <b>editaci dne</b> (Historie → ✎ nebo ➕).</li>
+      </ul>
+
+      <h2><span class="ic">💾</span> Záloha</h2>
+      <ul>
+        <li>Tlačítko <b>Záloha</b> v Historii otevře stránku s exportem.</li>
+        <li><b>Export CSV</b> pro Excel; <b>Záloha JSON</b> uloží vše (záznamy + konto + nastavení) do souboru.</li>
+        <li><b>Obnovit</b> ze souboru — <b>Sloučit</b> (přidá) nebo <b>Nahradit</b> (přepíše). Přenos na jiný telefon.</li>
+        <li><b>Import z PDF</b> — firemní výpis „Časové zúčtování" (RSF) převede na záznamy: vybereš PDF, zkontroluješ náhled a buď stáhneš JSON, nebo rovnou naimportuješ.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2><span class="ic">📶</span> NFC štítky</h2>
+      <p>Na štítek zapiš (např. appkou NFC Tools) adresu:</p>
+      <ul>
+        <li><span class="tag">…/Kdy-domu/?prichod</span> → píchne Příchod</li>
+        <li><span class="tag">…/Kdy-domu/?odchod</span> → píchne Odchod</li>
+      </ul>
+      <p class="muted">Přiložením telefonu se píchnutí zapíše. Funguje i offline (appka musí být aspoň jednou otevřená online).</p>
+    </section>
+
+    <section>
+      <h2><span class="ic">📅</span> Připomínka do kalendáře</h2>
+      <p>Ikona kalendáře vlevo nahoře vytvoří událost „Odchod domů" na spočítaný čas s upozorněním — zazvoní i při zavřené appce a zamčeném telefonu.</p>
+    </section>
+
+    <section>
+      <h2><span class="ic">⬇️</span> Instalace a offline</h2>
+      <p>Ikonou <b>QR</b> nahoře otevřeš <a href="sdilet.html">sdílecí stránku</a> s návodem „Přidat na plochu". Po instalaci appka funguje i bez internetu.</p>
+    </section>
+
+    <section>
+      <h2><span class="ic">❓</span> Dobré vědět</h2>
+      <ul>
+        <li>Data jsou <b>jen v tvém telefonu</b> — osobní přehled, ne oficiální evidence.</li>
+        <li>Běžící (neukončená) směna se do měsíčního součtu nepočítá, dokud ji neukončíš Odchodem.</li>
+        <li>Nová verze appky se projeví po <b>obnovení</b> (zavřít a otevřít). Změna názvu/ikony až po reinstalaci.</li>
+        <li>Placená svačina i placený paragraf se <b>neodečítají</b>; neplacené ano.</li>
+      </ul>
+    </section>
+  </div>
+</body>
+</html>

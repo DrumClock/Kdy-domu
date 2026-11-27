@@ -25,6 +25,7 @@ Jednoduchá webová appka (PWA), která spočítá, kdy můžeš odejít z prác
 - **Konto přesčasů** — kumulativní banka napříč měsíci s ručním počátečním stavem; náhradní volno z ní čerpá (u zkrácené 6h směny se přesčas do konta počítá až nad 8 h). **Víkendová práce** jde celá do konta; **práce ve svátek** se počítá do odpracováno, ale ne do konta.
 - **Konto dovolené** — počáteční stav v hodinách zadaný jako snímky podle data (roční navýšení sedí i zpětně), čerpá celodenní i částečná dovolená; zobrazení v hodinách i dnech, s rezervací a zbytkem.
 - **Záloha** — kompletní export/import do JSON souboru (přenos na jiný telefon) a export do CSV pro Excel.
+- **Ochrana dat** — trvalé úložiště proti „vymazání cache" + **automatická měsíční záloha** do Stažených.
 - **Připomínka do kalendáře** — vytvoří v telefonu událost na čas odchodu s upozorněním (funguje i při zavřené appce a zamčeném telefonu).
 - **Zapamatování** — délka směny a nastavení svačiny se drží natrvalo.
 - **[NFC](#nfc-štítek)** — přiložením telefonu k NFC štítku píchneš příchod nebo odchod.
@@ -178,6 +179,10 @@ Tlačítko se samo přepíná podle stavu (Příchod ↔ Odchod), takže se ned�
 **Konto dovolené** — karta **Dovolená** = **počáteční stav v hodinách** (tlačítko ⚙ Počáteční stavy) − vyčerpaná dovolená; ukazuje se v **hodinách i dnech** (dny podle délky směny 6/8 h). Ubírá celodenní **Dovolená** i částečná (u směny **Zbytek do plné směny → Dovolená**). Když máš dovolenou i v pozdějších měsících, přibudou řádky **Rezervace** (kolik ještě ubyde) a **Zbytek** (co reálně zůstane).
 
 **Snímky počátečních stavů** — počáteční stavy konta i dovolené se zadávají jako **snímky „stav k datu"** na stránce ⚙ Počáteční stavy. Appka pro každý měsíc vezme **nejbližší předchozí snímek** a od něj počítá. Roční navýšení dovolené (leden) tak zadáš novým snímkem a **zpětně to nerozhodí** starší měsíce.
+
+**Ochrana dat proti vymazání** — appka si při startu vyžádá od prohlížeče **trvalé úložiště** (`navigator.storage.persist()`). Pokud ho prohlížeč povolí (po přidání na plochu zpravidla ano), běžné *„vymazat cache / data prohlížení"* ani automatické uklízení při nedostatku místa data **nesmaže** — zmizí jen při ručním smazání dat přímo pro tuto stránku. Stav je vidět dole na hlavní obrazovce: **🔒 úložiště chráněno · záloha před N dny**.
+
+**Automatická měsíční záloha** — jednou za kalendářní měsíc (a pokud ještě žádná záloha není) appka sama stáhne soubor `pichacky-zaloha-RRRR-MM-DD.json` do Stažených. Ty soubory přežijí i vymazání cache, takže je z nich vždy co obnovit. Odkazem **Zálohovat nyní** dole na hlavní obrazovce lze zálohu stáhnout kdykoliv ručně.
 
 **Záloha a export** (tlačítko **Záloha** v Historii → stránka Záloha):
 - **Export CSV** — přehled dnů pro Excel (`pichacky.csv`).
