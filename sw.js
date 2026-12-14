@@ -1,5 +1,5 @@
 // Jednoduchý offline cache pro appku "Kdy můžu domů?"
-const CACHE = 'kdy-domu-v11';
+const CACHE = 'kdy-domu-v12';
 const ASSETS = [
   'index.html',
   'sdilet.html',

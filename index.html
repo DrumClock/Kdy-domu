@@ -1340,6 +1340,7 @@
     });
 
     let mWork = 0, mOver = 0;
+    const mDov = inMonth.reduce((a,{s}) => a + (s.dovMin || 0), 0);   // dovolená čerpaná v tomto měsíci
     inMonth.forEach(({s}) => { if(s.open || s.neutral) return; mWork += s.worked; if(s.over!=null) mOver += s.over; });
 
     // konto (NV banka): klasická směna přispívá celým přesčasem;
@@ -1404,6 +1405,7 @@
       '<div class="konto-card dov-card">' +
         '<div class="dov-head"><div class="konto-k">Dovolená</div>' +
           '<div class="konto-v dov-val ' + dovCls + '"><span class="dov-days">' + days + ' dní · </span>' + hm(dovBal) + '</div></div>' +
+        '<div class="dov-sub"><span>Čerpáno v měsíci</span><span class="sub-blue">' + fmtDov(mDov) + '</span></div>' +
         (dovFuture > 0 ?
           '<div class="dov-sub"><span>Rezervace</span><span class="sub-neg">' + (dovRes/perDay).toFixed(1).replace('.', ',') + ' dní · −' + Math.round(dovRes/60) + ' h</span></div>' +
           '<div class="dov-sub"><span>Zbytek</span><span class="' + (dovRest < 0 ? 'sub-neg' : 'sub-pos') + '">' + fmtDov(dovRest) + '</span></div>'
@@ -1588,6 +1590,29 @@
     renderHistory();
   }
   function saveEdit(){
+    const store = loadPunch();
+    const dateInput = logListEl.querySelector('.edit-date');
+    const key = dateInput ? dateInput.value : editKey;
+    if(!key){ toast('Vyber datum'); return; }
+    let targets = [key];
+    if(editType === 'dovolena' || editType === 'nemoc'){
+      const toInput = logListEl.querySelector('.edit-date-to');
+      let a = key, b = (toInput && toInput.value) ? toInput.value : key;
+      if(b < a){ const t=a; a=b; b=t; }
+      targets = [];
+      let d = new Date(a + 'T00:00:00'); const end = new Date(b + 'T00:00:00'); let n = 0;
+      while(d <= end && n < 400){ const wd = d.getDay(); if(wd !== 0 && wd !== 6) targets.push(ymd(d)); d.setDate(d.getDate()+1); n++; }
+    }
+    // dny, které už mají záznam (kromě právě upravovaného)
+    const clash = targets.filter(k => store[k] && k !== editDate);
+    if(!clash.length){ doSaveEdit(); return; }
+    const list = clash.slice(0,6).map(fmtDate).join(', ') + (clash.length > 6 ? ' …' : '');
+    const msg = clash.length === 1
+      ? 'Den ' + list + ' už má záznam. Přepsat?'
+      : 'Tyto dny už mají záznam (' + clash.length + '): ' + list + ' Přepsat?';
+    askConfirm(msg, 'Přepsat').then(ok => { if(ok) doSaveEdit(); });
+  }
+  function doSaveEdit(){
     const store = loadPunch();
     const dateInput = logListEl.querySelector('.edit-date');
     const key = dateInput ? dateInput.value : editKey;
