@@ -220,6 +220,8 @@
     min-height:34px;
   }
   .now.over{ color:var(--green); }
+  .now-note{ text-align:center; font-size:12px; color:var(--muted); margin-top:2px; min-height:0; }
+  .now-note:empty{ display:none; }
   .now.left{ color:var(--red); }
 
   /* akční tlačítka pod výsledkem */
@@ -616,6 +618,7 @@
       <div class="breakdown" id="breakdown"></div>
       <div class="now-lbl" id="nowLbl"></div>
       <div class="now" id="now"></div>
+      <div class="now-note" id="nowNote"></div>
     </div>
 
     <div class="field">
@@ -720,7 +723,7 @@
     return h*60 + m;
   }
 
-  const els1 = { res:resEl, brk:brkEl, now:nowEl, nowLbl:nowLbl };
+  const els1 = { res:resEl, brk:brkEl, now:nowEl, nowLbl:nowLbl, nowNote:document.getElementById('nowNote') };
   const startWrap = document.getElementById('startWrap');
 
   // začátek běžící směny (první Příchod), jinak null
@@ -736,7 +739,7 @@
 
   function computeCard(startHHMM, els){
     if(!els.res) return { start:null, end:null };
-    if(!startHHMM){ els.res.textContent='–:–'; els.brk.textContent=''; els.now.textContent=''; els.now.className='now'; els.nowLbl.textContent=''; return { start:null, end:null }; }
+    if(!startHHMM){ els.res.textContent='–:–'; els.brk.textContent=''; els.now.textContent=''; els.now.className='now'; els.nowLbl.textContent=''; if(els.nowNote) els.nowNote.textContent=''; return { start:null, end:null }; }
     const [sh,sm] = startHHMM.split(':').map(Number);
     const brk = breakMinutes(), paid = paidEl.checked, addBreak = paid ? 0 : brk;
     const st = sh*60 + sm, total = st + workMin + addBreak;
@@ -752,12 +755,13 @@
 
   function updateNowFor(els, startT, endT){
     if(!els.res) return;
-    if(endT === null){ els.now.textContent=''; els.now.className='now'; els.nowLbl.textContent=''; return; }
+    if(endT === null){ els.now.textContent=''; els.now.className='now'; els.nowLbl.textContent=''; if(els.nowNote) els.nowNote.textContent=''; return; }
     const d = new Date(); let nm = d.getHours()*60 + d.getMinutes();
     if(endT >= 1440 && nm < startT) nm += 1440;
     const diff = nm - endT, abs = Math.abs(diff), hhmm = pad(Math.floor(abs/60)) + ':' + pad(abs%60);
-    if(diff < 0){ els.nowLbl.textContent='Zbývá'; els.now.className='now left'; els.now.textContent='-'+hhmm; }
-    else { els.nowLbl.textContent='Přesčas'; els.now.className='now over'; els.now.textContent='+'+hhmm; }
+    const nowTxt = pad(d.getHours()) + ':' + pad(d.getMinutes());
+    if(diff < 0){ els.nowLbl.textContent='Zbývá'; els.now.className='now left'; els.now.textContent='-'+hhmm; if(els.nowNote) els.nowNote.textContent=''; }
+    else { els.nowLbl.textContent='Přesčas'; els.now.className='now over'; els.now.textContent='+'+hhmm; if(els.nowNote) els.nowNote.textContent='k aktuálnímu času ' + nowTxt; }
   }
 
   function calc(){
