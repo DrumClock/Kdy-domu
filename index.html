@@ -330,7 +330,9 @@
   .dov-head{ display:flex; align-items:center; justify-content:space-between; }
   .dov-bal{ display:flex; align-items:center; justify-content:space-between; gap:10px;
     background:rgba(74,163,255,.08); border:1px solid rgba(74,163,255,.25); border-radius:10px; padding:10px 12px; margin-bottom:4px; }
-  .dov-bal-k{ font-size:12.5px; color:var(--muted); line-height:1.25; }
+  .dov-bal{ flex-wrap:wrap; row-gap:4px; }
+  .dov-bal-k{ flex:0 0 auto; white-space:nowrap; font-size:12.5px; color:var(--muted); line-height:1.25; }
+  .dov-bal .konto-v{ flex:0 0 auto; margin-left:auto; white-space:nowrap; }
   .dov-bal-k small{ display:block; font-size:11px; opacity:.75; }
   .dov-sub{ display:flex; align-items:center; justify-content:space-between;
     font-size:12.5px; color:var(--muted); padding-top:6px; border-top:1px solid var(--line); }
