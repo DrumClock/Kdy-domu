@@ -328,6 +328,10 @@
   .dov-val.pos, .dov-val.zero{ color:#4aa3ff; }
   .dov-card{ flex-direction:column; align-items:stretch; gap:8px; }
   .dov-head{ display:flex; align-items:center; justify-content:space-between; }
+  .dov-bal{ display:flex; align-items:center; justify-content:space-between; gap:10px;
+    background:rgba(74,163,255,.08); border:1px solid rgba(74,163,255,.25); border-radius:10px; padding:10px 12px; margin-bottom:4px; }
+  .dov-bal-k{ font-size:12.5px; color:var(--muted); line-height:1.25; }
+  .dov-bal-k small{ display:block; font-size:11px; opacity:.75; }
   .dov-sub{ display:flex; align-items:center; justify-content:space-between;
     font-size:12.5px; color:var(--muted); padding-top:6px; border-top:1px solid var(--line); }
   .dov-sub span:last-child{ font-family:"SFMono-Regular","Consolas",monospace; font-weight:600; }
@@ -1403,7 +1407,8 @@
         '<div class="konto-v ' + diffClass(konto) + '">' + sdur(konto) + '</div>' +
       '</div>' +
       '<div class="konto-card dov-card">' +
-        '<div class="dov-head"><div class="konto-k">Dovolená</div>' +
+        '<div class="dov-head"><div class="konto-k">Dovolená</div></div>' +
+        '<div class="dov-bal"><div class="dov-bal-k">Zůstatek na konci měsíce<small>k ' + new Date(y, m+1, 0).getDate() + '. ' + MONTHS_GEN[m] + ' ' + y + '</small></div>' +
           '<div class="konto-v dov-val ' + dovCls + '"><span class="dov-days">' + days + ' dní · </span>' + hm(dovBal) + '</div></div>' +
         '<div class="dov-sub"><span>Čerpáno v měsíci</span><span class="sub-blue">' + fmtDov(mDov) + '</span></div>' +
         (dovFuture > 0 ?
