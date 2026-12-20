@@ -349,6 +349,14 @@
     gap:10px; flex-wrap:wrap; font-size:12px; color:var(--muted); }
   .store-link{ background:none; border:none; color:var(--amber); font-size:12px;
     font-weight:600; cursor:pointer; padding:0; text-decoration:underline; }
+  .store-link[hidden]{ display:none; }
+  .store-hint{ flex-basis:100%; text-align:center; font-size:11px; opacity:.8; }
+  .restore-box{ margin:6px 0 14px; padding:14px; border-radius:12px; background:#2a1f12;
+    border:1px solid var(--amber); display:flex; flex-direction:column; gap:8px; font-size:14px; line-height:1.4; }
+  .restore-box[hidden]{ display:none; }
+  .restore-box code{ font-size:12px; }
+  .restore-acts{ display:flex; gap:8px; }
+  .restore-acts .act-btn{ flex:1; }
   .init-item{ flex:1; display:flex; flex-direction:column; gap:5px; }
   .init-lbl{ font-size:11px; color:var(--muted); }
   .init-item input{ width:100%; padding:10px; font-size:15px; text-align:right;
@@ -597,6 +605,24 @@
 	  
     </div>
 
+    <div class="restore-box" id="restoreBox" hidden>
+      <b>Nejsou tu žádná data.</b>
+      <span>Smazal je reset Chrome nebo vymazání dat? Obnov je ze zálohy, soubor <code>pichacky-zaloha-….json</code> najdeš ve Stažených (nebo na Disku).</span>
+      <div class="restore-acts">
+        <button type="button" class="act-btn primary" id="restoreBtn">Obnovit ze zálohy</button>
+        <button type="button" class="act-btn" id="restoreHide">Začínám znovu</button>
+      </div>
+      <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+    </div>
+    <div class="restore-box" id="setupBox" hidden>
+      <b>Zapni průběžnou zálohu</b>
+      <span>Vyber jednou soubor (třeba ve Stažených nebo Dokumentech) a appka do něj uloží každé píchnutí i změnu. Přežije i reset Chrome.</span>
+      <div class="restore-acts">
+        <button type="button" class="act-btn primary" id="setupBtn">Vybrat soubor</button>
+        <button type="button" class="act-btn" id="setupHide">Teď ne</button>
+      </div>
+    </div>
+
     <h1>Osobní píchačka</h1>
 
     <div class="punch">
@@ -648,6 +674,10 @@
     <div class="store-note" id="storeNote">
       <span id="storeProt"></span>
       <button type="button" id="backupNowBtn" class="store-link">Zálohovat nyní</button>
+      <button type="button" id="shareBackupBtn" class="store-link" hidden>Poslat na Disk / e-mail</button>
+      <button type="button" id="fileBackupBtn" class="store-link" hidden>Zapnout průběžnou zálohu do souboru</button>
+      <button type="button" id="filePermBtn" class="store-link" hidden>⚠ Povolit zápis zálohy</button>
+      <span class="store-hint">Reset Chrome nebo smazání dat webu vymaže data vždy. Přežije jen záloha mimo prohlížeč.</span>
     </div>
   </main>
 
@@ -1831,8 +1861,18 @@
   renderHistory();
   setInterval(() => { updateNow(); renderStatus(); }, 1000);   // živá aktualizace
 
-  /* ====== Ochrana dat: trvalé úložiště + automatická záloha ====== */
-  const BACKUP_KEY = 'kdyDomu.lastBackup';
+  /* ====== Ochrana dat: trvalé úložiště + zálohy MIMO prohlížeč ======
+     Pozor: navigator.storage.persist() chrání jen před automatickým úklidem.
+     Reset Chrome / „Smazat soubory cookie a data webů" smaže localStorage VŽDY.
+     Proto: 1) průběžná záloha do souboru (kde to prohlížeč umí),
+            2) automatická záloha do Stažených při změně dat (max. 1× týdně),
+            3) sdílení zálohy na Disk / e-mail,
+            4) když jsou data prázdná, nabídne se rovnou obnova ze zálohy. */
+  const BACKUP_KEY = 'kdyDomu.lastBackup';      // poslední stažení do Stažených
+  const BACKUP_SIG = 'kdyDomu.backupSig';       // otisk dat při posledním stažení
+  const FILE_KEY   = 'kdyDomu.lastFileWrite';   // poslední zápis do zálohového souboru
+  const FILE_SIG   = 'kdyDomu.fileSig';
+  const AUTO_DAYS  = 7;                         // automatické stažení nejvýš 1× za týden (jen při změně)
 
   // sestav zálohu ve stejném formátu (v2) jako stránka Záloha
   function buildBackupAll(){
@@ -1852,18 +1892,28 @@
     const p = loadPunch();
     return p && Object.keys(p).length > 0;
   }
+  // otisk dat (bez času exportu) – pozná, jestli se od poslední zálohy něco změnilo
+  function dataSig(){
+    const o = buildBackupAll(); delete o.exported;
+    const str = JSON.stringify(o);
+    let h = 0; for(let i=0;i<str.length;i++) h = (h*31 + str.charCodeAt(i)) | 0;
+    return h + ':' + str.length;
+  }
+  function backupJson(){ return JSON.stringify(buildBackupAll(), null, 2); }
+  function backupName(){ return 'pichacky-zaloha-' + ymd(new Date()) + '.json'; }
+
   function downloadBackup(silent){
     try{
-      const data = JSON.stringify(buildBackupAll(), null, 2);
-      const blob = new Blob([data], {type:'application/json'});
+      const blob = new Blob([backupJson()], {type:'application/json'});
       const url  = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.href = url; a.download = 'pichacky-zaloha-' + ymd(new Date()) + '.json';
+      a.href = url; a.download = backupName();
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 4000);
       localStorage.setItem(BACKUP_KEY, new Date().toISOString());
+      localStorage.setItem(BACKUP_SIG, dataSig());
       renderStoreNote();
-      toast(silent ? 'Automatická záloha stažena' : 'Záloha stažena do Stažených');
+      toast(silent ? 'Automatická záloha stažena do Stažených' : 'Záloha stažena do Stažených');
       return true;
     }catch(e){ return false; }
   }
@@ -1872,33 +1922,176 @@
     const t = Date.parse(iso); if(isNaN(t)) return Infinity;
     return (Date.now() - t) / 86400000;
   }
-  // automatická záloha: jednou za kalendářní měsíc (nebo když ještě žádná není)
-  function backupDue(){
-    const last = localStorage.getItem(BACKUP_KEY);
-    if(!last) return true;
-    const t = Date.parse(last); if(isNaN(t)) return true;
-    const d = new Date(t), n = new Date();
-    return d.getFullYear() !== n.getFullYear() || d.getMonth() !== n.getMonth();
+  function agoTxt(iso){
+    const d = daysSince(iso);
+    if(d === Infinity) return null;
+    if(d < 1) return 'dnes';
+    const n = Math.floor(d);
+    return 'před ' + n + ' ' + (n===1 ? 'dnem' : 'dny');
   }
+  // automatické stažení: když se data změnila a poslední záloha je starší než AUTO_DAYS
+  // (pokud běží průběžná záloha do souboru, stačí 1× za měsíc jako pojistka)
+  // měsíční záloha: 1× za kalendářní měsíc samostatný soubor do Stažených.
+  // Bez průběžné zálohy do souboru navíc i týdně (když se data změnila).
   function maybeAutoBackup(){
     if(!hasData()) return;
-    if(backupDue()) downloadBackup(true);
+    const last = localStorage.getItem(BACKUP_KEY);
+    if(!last) { downloadBackup(true); return; }
+    const d = new Date(Date.parse(last)), n = new Date();
+    const newMonth = isNaN(d) || d.getFullYear() !== n.getFullYear() || d.getMonth() !== n.getMonth();
+    if(newMonth){ downloadBackup(true); return; }
+    if(fileHandle && fileOk) return;
+    if(daysSince(last) >= AUTO_DAYS && localStorage.getItem(BACKUP_SIG) !== dataSig()) downloadBackup(true);
   }
+
+  /* --- průběžná záloha do souboru (File System Access API) --- */
+  const fsSupported = typeof window.showSaveFilePicker === 'function';
+  let fileHandle = null, fileOk = false, fileNeedsPerm = false, fileBusy = false;
+
+  function idb(){
+    return new Promise((res, rej) => {
+      const r = indexedDB.open('kdyDomuFS', 1);
+      r.onupgradeneeded = () => r.result.createObjectStore('h');
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+  }
+  async function idbGet(k){
+    const db = await idb();
+    return new Promise(res => { const q = db.transaction('h').objectStore('h').get(k); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); });
+  }
+  async function idbSet(k, v){
+    const db = await idb();
+    return new Promise(res => { const t = db.transaction('h','readwrite'); t.objectStore('h').put(v, k); t.oncomplete = () => res(true); t.onerror = () => res(false); });
+  }
+  async function writeFile(force){
+    if(!fileHandle || fileBusy || !hasData()) return;
+    const sig = dataSig();
+    if(!force && localStorage.getItem(FILE_SIG) === sig) return;
+    fileBusy = true;
+    try{
+      const perm = fileHandle.queryPermission ? await fileHandle.queryPermission({mode:'readwrite'}) : 'granted';
+      if(perm !== 'granted'){ fileOk = false; fileNeedsPerm = true; renderStoreNote(); return; }
+      const w = await fileHandle.createWritable();
+      await w.write(backupJson()); await w.close();
+      localStorage.setItem(FILE_SIG, sig);
+      localStorage.setItem(FILE_KEY, new Date().toISOString());
+      fileOk = true; fileNeedsPerm = false;
+    }catch(e){ fileOk = false; }
+    finally{ fileBusy = false; renderStoreNote(); }
+  }
+  async function chooseBackupFile(){
+    try{
+      const h = await window.showSaveFilePicker({
+        suggestedName: 'pichacky-zaloha-prubezna.json',
+        types: [{ description:'Záloha píchaček', accept:{ 'application/json':['.json'] } }]
+      });
+      fileHandle = h; await idbSet('backup', h);
+      await writeFile(true);
+      toast(fileOk ? 'Průběžná záloha zapnuta' : 'Soubor nejde zapsat');
+    }catch(e){ /* uživatel zrušil */ }
+  }
+  async function grantFilePerm(){
+    try{
+      const p = await fileHandle.requestPermission({mode:'readwrite'});
+      if(p === 'granted'){ fileNeedsPerm = false; await writeFile(true); toast('Záloha do souboru obnovena'); }
+    }catch(e){}
+    renderStoreNote();
+  }
+  async function initFileBackup(){
+    if(!fsSupported) return;
+    try{ fileHandle = await idbGet('backup'); }catch(e){ fileHandle = null; }
+    if(fileHandle){
+      try{
+        const perm = fileHandle.queryPermission ? await fileHandle.queryPermission({mode:'readwrite'}) : 'granted';
+        if(perm === 'granted') fileOk = true; else fileNeedsPerm = true;
+      }catch(e){}
+      await writeFile(false);
+    }
+    renderStoreNote();
+  }
+
+  /* --- sdílení zálohy (Disk Google, e-mail, …) --- */
+  function shareFile(){
+    try{ return new File([backupJson()], backupName(), {type:'application/json'}); }catch(e){ return null; }
+  }
+  const shareSupported = (() => {
+    try{ const f = new File(['{}'], 'x.json', {type:'application/json'}); return !!(navigator.canShare && navigator.canShare({files:[f]})); }catch(e){ return false; }
+  })();
+  async function shareBackup(){
+    const f = shareFile(); if(!f) return;
+    try{
+      await navigator.share({ files:[f], title:'Záloha píchaček' });
+      localStorage.setItem(BACKUP_KEY, new Date().toISOString());
+      localStorage.setItem(BACKUP_SIG, dataSig());
+      renderStoreNote();
+    }catch(e){ /* zrušeno */ }
+  }
+
+  /* --- obnova přímo z hlavní obrazovky (když jsou data pryč) --- */
+  function applyFullBackup(p){
+    let punch = null, ex = {};
+    if(p && p.months && typeof p.months === 'object'){
+      punch = {}; Object.values(p.months).forEach(mo => Object.assign(punch, mo));
+      if(p.settings != null)   ex['kdyDomu.settings']   = JSON.stringify(p.settings);
+      if(p.konto0 != null)     ex['kdyDomu.konto0']     = String(p.konto0|0);
+      if(p.dov0 != null)       ex['kdyDomu.dov0']       = String(p.dov0|0);
+      if(p.kontoSnaps != null) ex['kdyDomu.kontoSnaps'] = JSON.stringify(p.kontoSnaps);
+      if(p.dovSnaps != null)   ex['kdyDomu.dovSnaps']   = JSON.stringify(p.dovSnaps);
+      if(p.evt != null)        ex['kdyDomu.evt']        = JSON.stringify(p.evt);
+    } else if(p && p.data){
+      try{ punch = p.data['kdyDomu.punch'] ? JSON.parse(p.data['kdyDomu.punch']) : {}; }catch(e){ punch = {}; }
+      ['settings','konto0','dov0','kontoSnaps','dovSnaps','evt'].forEach(k => { if(p.data['kdyDomu.'+k] != null) ex['kdyDomu.'+k] = p.data['kdyDomu.'+k]; });
+    }
+    if(!punch) return false;
+    savePunch(Object.assign({}, loadPunch(), punch));
+    Object.keys(ex).forEach(k => localStorage.setItem(k, ex[k]));
+    return true;
+  }
+  const restoreBox  = document.getElementById('restoreBox');
+  const restoreFile = document.getElementById('restoreFile');
+  if(restoreBox && !hasData()) restoreBox.hidden = false;
+  document.getElementById('restoreBtn')?.addEventListener('click', () => restoreFile.click());
+  document.getElementById('restoreHide')?.addEventListener('click', () => { restoreBox.hidden = true; });
+  restoreFile?.addEventListener('change', () => {
+    const f = restoreFile.files && restoreFile.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      let ok = false;
+      try{ ok = applyFullBackup(JSON.parse(r.result)); }catch(e){ ok = false; }
+      restoreFile.value = '';
+      if(!ok){ toast('Tohle není platná záloha'); return; }
+      toast('Data obnovena');
+      setTimeout(() => location.reload(), 700);
+    };
+    r.readAsText(f);
+  });
+
+  /* --- stavový řádek dole --- */
   function renderStoreNote(){
     const prot = document.getElementById('storeProt');
     if(!prot) return;
-    const last = localStorage.getItem(BACKUP_KEY);
-    const d = daysSince(last);
-    let z;
-    if(!last || d === Infinity) z = 'záloha zatím žádná';
-    else if(d < 1) z = 'záloha dnes';
-    else { const n = Math.floor(d); z = 'záloha před ' + n + ' ' + (n===1?'dnem':(n<5?'dny':'dny')); }
-    const lock = storageProtected ? '🔒 úložiště chráněno' : '⚠ úložiště nechráněno';
-    prot.textContent = lock + ' · ' + z;
+    const parts = [];
+    if(fileHandle && fileOk){
+      parts.push('✅ průběžná záloha do souboru · ' + (agoTxt(localStorage.getItem(FILE_KEY)) || 'dnes'));
+    } else {
+      const z = agoTxt(localStorage.getItem(BACKUP_KEY));
+      parts.push(z ? '💾 poslední záloha ' + z : '⚠ zatím žádná záloha');
+    }
+    if(!storageProtected) parts.push('úložiště nechráněno');
+    prot.textContent = parts.join(' · ');
+    const permBtn = document.getElementById('filePermBtn');
+    const fileBtn = document.getElementById('fileBackupBtn');
+    const shareBtn = document.getElementById('shareBackupBtn');
+    if(permBtn) permBtn.hidden = !(fileHandle && fileNeedsPerm);
+    if(fileBtn){ fileBtn.hidden = !fsSupported || (fileHandle && (fileOk || fileNeedsPerm)); }
+    if(shareBtn) shareBtn.hidden = !shareSupported;
+    const setup = document.getElementById('setupBox');
+    if(setup) setup.hidden = !(fsSupported && !fileHandle && hasData() && localStorage.getItem('kdyDomu.setupHidden') !== '1');
   }
 
   let storageProtected = false;
-  // požádej prohlížeč, ať úložiště označí za trvalé → „vymazat cache" ho nesmaže
+  // trvalé úložiště = ochrana jen před automatickým úklidem prohlížeče (ne před resetem Chrome)
   if(navigator.storage && navigator.storage.persist){
     navigator.storage.persisted().then(p => {
       if(p){ storageProtected = true; renderStoreNote(); return; }
@@ -1906,11 +2099,35 @@
     }).catch(() => {});
   }
 
-  const backupNowBtn = document.getElementById('backupNowBtn');
-  if(backupNowBtn) backupNowBtn.addEventListener('click', () => downloadBackup(false));
+  document.getElementById('backupNowBtn')?.addEventListener('click', () => downloadBackup(false));
+  document.getElementById('fileBackupBtn')?.addEventListener('click', chooseBackupFile);
+  document.getElementById('setupBtn')?.addEventListener('click', chooseBackupFile);
+  document.getElementById('setupHide')?.addEventListener('click', () => { localStorage.setItem('kdyDomu.setupHidden','1'); renderStoreNote(); });
+  document.getElementById('filePermBtn')?.addEventListener('click', grantFilePerm);
+  document.getElementById('shareBackupBtn')?.addEventListener('click', shareBackup);
+
+  // každá změna dat (píchnutí, úprava, počáteční stavy…) → hned zapiš do souboru
+  let writeTimer = null;
+  function scheduleWrite(){ if(!fileHandle) return; clearTimeout(writeTimer); writeTimer = setTimeout(() => writeFile(false), 400); }
+  const _setItem = Storage.prototype.setItem;
+  Storage.prototype.setItem = function(k, v){
+    _setItem.call(this, k, v);
+    if(this === localStorage && /^kdyDomu\.(punch|settings|konto0|dov0|kontoSnaps|dovSnaps|evt)$/.test(k)) scheduleWrite();
+  };
+  setInterval(() => { if(fileHandle) writeFile(false); }, 30000);   // pojistka
+  // Android po restartu appky zapomene oprávnění k souboru → obnov ho při prvním ťuknutí (třeba na Příchod)
+  let permAsked = false;
+  document.addEventListener('pointerdown', () => {
+    if(permAsked || !fileHandle || !fileNeedsPerm) return;
+    permAsked = true; grantFilePerm();
+  }, true);
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState === 'hidden'){ if(fileHandle) writeFile(false); }
+    else maybeAutoBackup();
+  });
 
   renderStoreNote();
-  maybeAutoBackup();
+  initFileBackup().finally(maybeAutoBackup);
 
   // offline režim (PWA)
   if('serviceWorker' in navigator){
