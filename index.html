@@ -356,6 +356,8 @@
   .restore-box[hidden]{ display:none; }
   .restore-box code{ font-size:12px; }
   .rb-title{ font-size:16px; }
+  .warn-box{ background:#3a1418; border-color:var(--red, #ff5c6c); }
+  .warn-box .act-btn.primary{ background:#ff5c6c; border-color:#ff5c6c; color:#fff; }
   .rb-big{ width:100%; padding:14px; font-size:16px; }
   .restore-box .store-link{ align-self:center; }
   .init-item{ flex:1; display:flex; flex-direction:column; gap:5px; }
@@ -613,6 +615,11 @@
       <button type="button" class="store-link" id="restoreHide">Nemám zálohu, začínám od nuly</button>
       <input type="file" id="restoreFile" accept=".json,application/json" hidden>
     </div>
+    <div class="restore-box warn-box" id="permBox" hidden>
+      <b class="rb-title">⚠ Záloha se teď neukládá</b>
+      <span>Telefon potřebuje znovu povolit ukládání zálohy. Ťukni na tlačítko a potvrď <b>Povolit</b>.</span>
+      <button type="button" class="act-btn primary rb-big" id="filePermBtn">Povolit ukládání zálohy</button>
+    </div>
     <div class="restore-box" id="setupBox" hidden>
       <b class="rb-title">Zapni ochranu dat</b>
       <span>Ťukni na tlačítko a v okně, které se otevře, jen potvrď <b>Uložit</b>. Od té chvíle se každé píchnutí samo uloží i mimo Chrome, takže o data nepřijdeš.</span>
@@ -670,10 +677,7 @@
 
     <div class="store-note" id="storeNote">
       <span id="storeProt"></span>
-      <button type="button" id="backupNowBtn" class="store-link">Zálohovat nyní</button>
-      <button type="button" id="shareBackupBtn" class="store-link" hidden>Poslat na Disk / e-mail</button>
-      <button type="button" id="fileBackupBtn" class="store-link" hidden>Zapnout ochranu dat</button>
-      <button type="button" id="filePermBtn" class="store-link" hidden>Povolit ukládání zálohy</button>
+      <a href="zaloha.html" class="store-link">Záloha a obnova ›</a>
     </div>
   </main>
 
@@ -1987,11 +1991,14 @@
       toast(fileOk ? 'Ochrana dat zapnuta ✓' : 'Soubor nejde uložit');
     }catch(e){ /* uživatel zrušil */ }
   }
+  let permBusy = false;
   async function grantFilePerm(){
+    if(permBusy) return; permBusy = true;
     try{
       const p = await fileHandle.requestPermission({mode:'readwrite'});
-      if(p === 'granted'){ fileNeedsPerm = false; await writeFile(true); toast('Záloha do souboru obnovena'); }
+      if(p === 'granted'){ fileNeedsPerm = false; await writeFile(true); toast('Záloha se zase ukládá ✓'); }
     }catch(e){}
+    permBusy = false;
     renderStoreNote();
   }
   async function initFileBackup(){
@@ -2090,12 +2097,8 @@
       const z = agoTxt(localStorage.getItem(BACKUP_KEY));
       prot.textContent = z ? '💾 Poslední záloha ' + z : '⚠ Data zatím nejsou zálohovaná';
     }
-    const permBtn = document.getElementById('filePermBtn');
-    const fileBtn = document.getElementById('fileBackupBtn');
-    const shareBtn = document.getElementById('shareBackupBtn');
-    if(permBtn) permBtn.hidden = !(fileHandle && fileNeedsPerm);
-    if(fileBtn){ fileBtn.hidden = !fsSupported || (fileHandle && (fileOk || fileNeedsPerm)); }
-    if(shareBtn) shareBtn.hidden = !shareSupported;
+    const permBox = document.getElementById('permBox');
+    if(permBox) permBox.hidden = !(fileHandle && fileNeedsPerm);
     const setup = document.getElementById('setupBox');
     if(setup) setup.hidden = !(fsSupported && !fileHandle && hasData() && localStorage.getItem('kdyDomu.setupHidden') !== '1');
   }

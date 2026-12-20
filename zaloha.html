@@ -59,6 +59,9 @@
   .drow{display:flex;gap:10px}
   .drow .btn{flex:1;margin:0}
   .btn.rep{background:var(--red)}
+  .btn.warn{background:var(--red);color:#fff;font-size:16px;padding:15px 12px}
+  .btn[hidden]{display:none}
+  #protTxt b.ok{color:var(--green)} #protTxt b.bad{color:var(--red)}
   .lbl{display:block;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin:2px 0 6px}
   select{width:100%;padding:11px 10px;font-size:15px;background:#161020;color:var(--ink);border:1px solid var(--line);border-radius:11px}
 </style>
@@ -68,6 +71,16 @@
   <div class="wrap">
     <div class="eyebrow">Záloha a export</div>
     <h1>Záloha</h1>
+
+    <section id="protSec">
+      <h2><span>🛡</span> Ochrana dat</h2>
+      <p id="protTxt">Zjišťuji stav zálohy…</p>
+      <button type="button" class="btn warn" id="permBtn" hidden>⚠ Povolit ukládání zálohy</button>
+      <button type="button" class="btn" id="setupBtn" hidden>Zapnout ochranu dat</button>
+      <button type="button" class="btn sec" id="nowBtn">Zálohovat nyní ↓</button>
+      <button type="button" class="btn sec" id="shareBtn" hidden>Poslat na Disk / e-mail</button>
+      <button type="button" class="btn sec" id="restoreBtn2">Obnovit ze zálohy ↑</button>
+    </section>
 
     <section>
       <h2><span>📄</span> Export do Excelu (CSV)</h2>
@@ -271,6 +284,63 @@
   document.getElementById('importReplace').addEventListener('click', ()=>applyImport('replace'));
   document.getElementById('importCancel').addEventListener('click', ()=>{ importData=null; importDlg.hidden=true; });
   importDlg.addEventListener('click', e=>{ if(e.target===importDlg){ importData=null; importDlg.hidden=true; } });
+  /* ====== Ochrana dat: průběžná záloha do souboru (sdílí nastavení s hlavní stránkou) ====== */
+  (function(){
+    const FILE_KEY='kdyDomu.lastFileWrite', BACKUP_KEY='kdyDomu.lastBackup';
+    const fsOk = typeof window.showSaveFilePicker === 'function';
+    let handle = null, state = 'none';   // none | ok | perm
+    const $ = id => document.getElementById(id);
+    function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open('kdyDomuFS',1); r.onupgradeneeded=()=>r.result.createObjectStore('h'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+    async function idbGet(k){ const db=await idb(); return new Promise(res=>{ const q=db.transaction('h').objectStore('h').get(k); q.onsuccess=()=>res(q.result||null); q.onerror=()=>res(null); }); }
+    async function idbSet(k,v){ const db=await idb(); return new Promise(res=>{ const t=db.transaction('h','readwrite'); t.objectStore('h').put(v,k); t.oncomplete=()=>res(true); t.onerror=()=>res(false); }); }
+    const json = () => JSON.stringify(buildBackup('all'), null, 2);
+    const name = () => 'pichacky-zaloha-' + ymd(new Date()) + '.json';
+    function ago(iso){ const t=Date.parse(iso||''); if(isNaN(t)) return null; const d=Math.floor((Date.now()-t)/86400000); return d<1?'dnes':('před '+d+' '+(d===1?'dnem':'dny')); }
+    async function write(){
+      const w = await handle.createWritable(); await w.write(json()); await w.close();
+      localStorage.setItem(FILE_KEY, new Date().toISOString());
+    }
+    function render(){
+      const t = $('protTxt');
+      if(state==='ok') t.innerHTML = '<b class="ok">✅ Zapnuto.</b> Každé píchnutí se samo ukládá do souboru <b>pichacky-zaloha.json</b> (naposledy '+(ago(localStorage.getItem(FILE_KEY))||'dnes')+').';
+      else if(state==='perm') t.innerHTML = '<b class="bad">⚠ Záloha se teď neukládá.</b> Telefon potřebuje znovu povolit ukládání. Ťukni na červené tlačítko a potvrď <b>Povolit</b>.';
+      else if(fsOk) t.innerHTML = '<b class="bad">Vypnuto.</b> Ťukni na <b>Zapnout ochranu dat</b> a v okně potvrď <b>Uložit</b>. Pak se každé píchnutí samo uloží i mimo Chrome.';
+      else { const z=ago(localStorage.getItem(BACKUP_KEY)); t.innerHTML = 'Tento prohlížeč neumí průběžnou zálohu. Appka 1× měsíčně sama stáhne zálohu do Stažených' + (z?' (naposledy '+z+')':'') + '. Ručně zálohuj tlačítkem níže.'; }
+      $('permBtn').hidden = state!=='perm';
+      $('setupBtn').hidden = !(fsOk && state==='none');
+      let share=false; try{ share=!!(navigator.canShare && navigator.canShare({files:[new File(['{}'],'x.json',{type:'application/json'})]})); }catch(e){}
+      $('shareBtn').hidden = !share;
+    }
+    async function init(){
+      if(fsOk){ try{ handle = await idbGet('backup'); }catch(e){} }
+      if(handle){
+        let p='granted'; try{ if(handle.queryPermission) p = await handle.queryPermission({mode:'readwrite'}); }catch(e){}
+        state = p==='granted' ? 'ok' : 'perm';
+      }
+      render();
+    }
+    $('permBtn').addEventListener('click', async ()=>{
+      try{ if(await handle.requestPermission({mode:'readwrite'})==='granted'){ await write(); state='ok'; toast('Záloha se zase ukládá ✓'); } }catch(e){ toast('Povolení se nepodařilo'); }
+      render();
+    });
+    $('setupBtn').addEventListener('click', async ()=>{
+      try{
+        handle = await window.showSaveFilePicker({ suggestedName:'pichacky-zaloha.json', startIn:'downloads', types:[{description:'Záloha píchaček',accept:{'application/json':['.json']}}] });
+        await idbSet('backup', handle); await write(); state='ok'; toast('Ochrana dat zapnuta ✓');
+      }catch(e){}
+      render();
+    });
+    $('nowBtn').addEventListener('click', ()=>{
+      download(name(), json(), 'application/json');
+      localStorage.setItem(BACKUP_KEY, new Date().toISOString());
+      toast('Záloha stažena do Stažených');
+    });
+    $('shareBtn').addEventListener('click', async ()=>{
+      try{ await navigator.share({ files:[new File([json()], name(), {type:'application/json'})], title:'Záloha píchaček' }); localStorage.setItem(BACKUP_KEY, new Date().toISOString()); }catch(e){}
+    });
+    $('restoreBtn2').addEventListener('click', ()=>document.getElementById('importFile').click());
+    init();
+  })();
 </script>
 </body>
 </html>
