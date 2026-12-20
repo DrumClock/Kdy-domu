@@ -355,8 +355,9 @@
     border:1px solid var(--amber); display:flex; flex-direction:column; gap:8px; font-size:14px; line-height:1.4; }
   .restore-box[hidden]{ display:none; }
   .restore-box code{ font-size:12px; }
-  .restore-acts{ display:flex; gap:8px; }
-  .restore-acts .act-btn{ flex:1; }
+  .rb-title{ font-size:16px; }
+  .rb-big{ width:100%; padding:14px; font-size:16px; }
+  .restore-box .store-link{ align-self:center; }
   .init-item{ flex:1; display:flex; flex-direction:column; gap:5px; }
   .init-lbl{ font-size:11px; color:var(--muted); }
   .init-item input{ width:100%; padding:10px; font-size:15px; text-align:right;
@@ -606,21 +607,17 @@
     </div>
 
     <div class="restore-box" id="restoreBox" hidden>
-      <b>Nejsou tu žádná data.</b>
-      <span>Smazal je reset Chrome nebo vymazání dat? Obnov je ze zálohy, soubor <code>pichacky-zaloha-….json</code> najdeš ve Stažených (nebo na Disku).</span>
-      <div class="restore-acts">
-        <button type="button" class="act-btn primary" id="restoreBtn">Obnovit ze zálohy</button>
-        <button type="button" class="act-btn" id="restoreHide">Začínám znovu</button>
-      </div>
+      <b class="rb-title">Data jsou pryč?</b>
+      <span>Ťukni na <b>Obnovit data</b> a vyber ve Stažených soubor <b>pichacky-zaloha</b>. Appka si ho sama ukládala.</span>
+      <button type="button" class="act-btn primary rb-big" id="restoreBtn">Obnovit data</button>
+      <button type="button" class="store-link" id="restoreHide">Nemám zálohu, začínám od nuly</button>
       <input type="file" id="restoreFile" accept=".json,application/json" hidden>
     </div>
     <div class="restore-box" id="setupBox" hidden>
-      <b>Zapni průběžnou zálohu</b>
-      <span>Vyber jednou soubor (třeba ve Stažených nebo Dokumentech) a appka do něj uloží každé píchnutí i změnu. Přežije i reset Chrome.</span>
-      <div class="restore-acts">
-        <button type="button" class="act-btn primary" id="setupBtn">Vybrat soubor</button>
-        <button type="button" class="act-btn" id="setupHide">Teď ne</button>
-      </div>
+      <b class="rb-title">Zapni ochranu dat</b>
+      <span>Ťukni na tlačítko a v okně, které se otevře, jen potvrď <b>Uložit</b>. Od té chvíle se každé píchnutí samo uloží i mimo Chrome, takže o data nepřijdeš.</span>
+      <button type="button" class="act-btn primary rb-big" id="setupBtn">Zapnout ochranu dat</button>
+      <button type="button" class="store-link" id="setupHide">Později</button>
     </div>
 
     <h1>Osobní píchačka</h1>
@@ -675,9 +672,8 @@
       <span id="storeProt"></span>
       <button type="button" id="backupNowBtn" class="store-link">Zálohovat nyní</button>
       <button type="button" id="shareBackupBtn" class="store-link" hidden>Poslat na Disk / e-mail</button>
-      <button type="button" id="fileBackupBtn" class="store-link" hidden>Zapnout průběžnou zálohu do souboru</button>
-      <button type="button" id="filePermBtn" class="store-link" hidden>⚠ Povolit zápis zálohy</button>
-      <span class="store-hint">Reset Chrome nebo smazání dat webu vymaže data vždy. Přežije jen záloha mimo prohlížeč.</span>
+      <button type="button" id="fileBackupBtn" class="store-link" hidden>Zapnout ochranu dat</button>
+      <button type="button" id="filePermBtn" class="store-link" hidden>Povolit ukládání zálohy</button>
     </div>
   </main>
 
@@ -1983,12 +1979,12 @@
   async function chooseBackupFile(){
     try{
       const h = await window.showSaveFilePicker({
-        suggestedName: 'pichacky-zaloha-prubezna.json',
+        suggestedName: 'pichacky-zaloha.json', startIn: 'downloads',
         types: [{ description:'Záloha píchaček', accept:{ 'application/json':['.json'] } }]
       });
       fileHandle = h; await idbSet('backup', h);
       await writeFile(true);
-      toast(fileOk ? 'Průběžná záloha zapnuta' : 'Soubor nejde zapsat');
+      toast(fileOk ? 'Ochrana dat zapnuta ✓' : 'Soubor nejde uložit');
     }catch(e){ /* uživatel zrušil */ }
   }
   async function grantFilePerm(){
@@ -2051,7 +2047,24 @@
   const restoreBox  = document.getElementById('restoreBox');
   const restoreFile = document.getElementById('restoreFile');
   if(restoreBox && !hasData()) restoreBox.hidden = false;
-  document.getElementById('restoreBtn')?.addEventListener('click', () => restoreFile.click());
+  document.getElementById('restoreBtn')?.addEventListener('click', async () => {
+    if(typeof window.showOpenFilePicker !== 'function'){ restoreFile.click(); return; }
+    let h;
+    try{
+      [h] = await window.showOpenFilePicker({ startIn:'downloads', types:[{ description:'Záloha píchaček', accept:{ 'application/json':['.json'] } }] });
+    }catch(e){ return; }   // zrušeno
+    let ok = false;
+    try{ ok = applyFullBackup(JSON.parse(await (await h.getFile()).text())); }catch(e){ ok = false; }
+    if(!ok){ toast('Tohle není záloha píchaček'); return; }
+    // stejný soubor rovnou použij pro další průběžné zálohy
+    try{
+      if(h.requestPermission && await h.requestPermission({mode:'readwrite'}) === 'granted'){
+        await idbSet('backup', h); localStorage.setItem(FILE_SIG, dataSig()); localStorage.setItem(FILE_KEY, new Date().toISOString());
+      }
+    }catch(e){}
+    toast('Data obnovena ✓');
+    setTimeout(() => location.reload(), 700);
+  });
   document.getElementById('restoreHide')?.addEventListener('click', () => { restoreBox.hidden = true; });
   restoreFile?.addEventListener('change', () => {
     const f = restoreFile.files && restoreFile.files[0]; if(!f) return;
@@ -2060,8 +2073,8 @@
       let ok = false;
       try{ ok = applyFullBackup(JSON.parse(r.result)); }catch(e){ ok = false; }
       restoreFile.value = '';
-      if(!ok){ toast('Tohle není platná záloha'); return; }
-      toast('Data obnovena');
+      if(!ok){ toast('Tohle není záloha píchaček'); return; }
+      toast('Data obnovena ✓');
       setTimeout(() => location.reload(), 700);
     };
     r.readAsText(f);
@@ -2071,15 +2084,12 @@
   function renderStoreNote(){
     const prot = document.getElementById('storeProt');
     if(!prot) return;
-    const parts = [];
-    if(fileHandle && fileOk){
-      parts.push('✅ průběžná záloha do souboru · ' + (agoTxt(localStorage.getItem(FILE_KEY)) || 'dnes'));
-    } else {
+    if(fileHandle && fileOk) prot.textContent = '✅ Data se průběžně zálohují';
+    else if(fileHandle && fileNeedsPerm) prot.textContent = '⚠ Záloha čeká na povolení';
+    else {
       const z = agoTxt(localStorage.getItem(BACKUP_KEY));
-      parts.push(z ? '💾 poslední záloha ' + z : '⚠ zatím žádná záloha');
+      prot.textContent = z ? '💾 Poslední záloha ' + z : '⚠ Data zatím nejsou zálohovaná';
     }
-    if(!storageProtected) parts.push('úložiště nechráněno');
-    prot.textContent = parts.join(' · ');
     const permBtn = document.getElementById('filePermBtn');
     const fileBtn = document.getElementById('fileBackupBtn');
     const shareBtn = document.getElementById('shareBackupBtn');

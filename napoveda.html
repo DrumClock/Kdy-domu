@@ -144,12 +144,10 @@
       <br>
       <h2><span class="ic">💾</span> Záloha a ochrana dat</h2>
       <ul>
-        <li><b>Pozor:</b> reset Chrome nebo „Smazat soubory cookie a data webů" vymaže data appky <b>vždy</b>, žádný web se tomu neumí ubránit. Trvalé úložiště chrání jen před automatickým úklidem prohlížeče. Data zachrání jen <b>záloha mimo prohlížeč</b>.</li>
-        <li><b>Průběžná záloha do souboru</b> — tlačítkem <b>Vybrat soubor</b> (nahoře, nebo odkaz dole) zvolíš jeden soubor a appka do něj uloží <b>každé píchnutí i změnu</b>. Funguje v Chromu na Androidu i na PC. Když telefon po restartu appky zapomene oprávnění, appka si ho znovu řekne při prvním ťuknutí.</li>
-        <li><b>Měsíční záloha</b> — jednou za měsíc appka navíc stáhne samostatný soubor <code>pichacky-zaloha-RRRR-MM-DD.json</code> do Stažených. Bez průběžné zálohy to dělá i týdně. Soubory ve Stažených reset Chrome nesmaže.</li>
-        <li><b>Poslat na Disk / e-mail</b> — pošle zálohu přes sdílení telefonu, třeba na Disk Google. Ta přežije i ztrátu telefonu.</li>
-        <li><b>Zálohovat nyní</b> — stáhne zálohu kdykoliv ručně.</li>
-        <li><b>Obnova</b> — když appka najde prázdná data, nahoře nabídne <b>Obnovit ze zálohy</b>. Vybereš nejnovější soubor ze Stažených a je hotovo.</li>
+        <li><b>Zapni ochranu dat</b> — při prvním spuštění ťukni nahoře na <b>Zapnout ochranu dat</b> a v okně potvrď <b>Uložit</b>. Appka pak každé píchnutí sama uloží do souboru <code>pichacky-zaloha.json</code> ve Stažených. Když se tě telefon později zeptá na povolení ukládání, potvrď ho.</li>
+        <li><b>Když data zmizí</b> (reset Chrome, smazání dat) — nahoře se objeví <b>Obnovit data</b>. Ťukni a vyber ve Stažených soubor <code>pichacky-zaloha</code>. Hotovo, záloha pak zase běží dál.</li>
+        <li><b>Proč to nejde úplně samo?</b> Webová stránka nesmí sama číst soubory v telefonu, vždy musíš soubor jednou ťuknutím vybrat ty. A reset Chrome smaže všechno, co si appka pamatovala, i to, kde záloha je.</li>
+        <li>Jednou za měsíc appka navíc stáhne samostatnou zálohu s datem do Stažených. <b>Zálohovat nyní</b> a <b>Poslat na Disk / e-mail</b> dole na hlavní obrazovce fungují kdykoliv.</li>
         <li>Tlačítko <b>Záloha</b> v Historii otevře stránku s exportem.</li>
         <li><b>Export CSV</b> pro Excel; <b>Záloha JSON</b> uloží vše (záznamy + konto + nastavení) do souboru.</li>
         <li><b>Obnovit</b> ze souboru — <b>Sloučit</b> (přidá) nebo <b>Nahradit</b> (přepíše). Přenos na jiný telefon.</li>
