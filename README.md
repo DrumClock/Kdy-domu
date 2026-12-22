@@ -25,7 +25,7 @@ Jednoduchá webová appka (PWA), která spočítá, kdy můžeš odejít z prác
 - **Konto přesčasů** — kumulativní banka napříč měsíci s ručním počátečním stavem; náhradní volno z ní čerpá (u zkrácené 6h směny se přesčas do konta počítá až nad 8 h). **Víkendová práce** jde celá do konta; **práce ve svátek** se počítá do odpracováno, ale ne do konta.
 - **Konto dovolené** — počáteční stav v hodinách zadaný jako snímky podle data (roční navýšení sedí i zpětně), čerpá celodenní i částečná dovolená; zobrazení v hodinách i dnech, s rezervací a zbytkem.
 - **Záloha** — kompletní export/import do JSON souboru (přenos na jiný telefon) a export do CSV pro Excel.
-- **Ochrana dat** — **průběžná záloha do souboru při každé změně** + **měsíční záloha** do Stažených, sdílení zálohy na Disk a **obnova jedním tlačítkem**, když data zmizí.
+- **Ochrana dat** — **záloha na Google Disk** po přihlášení Googlem (každá změna + měsíční kopie), po resetu Chrome se data po přihlášení vrátí sama.
 - **Připomínka do kalendáře** — vytvoří v telefonu událost na čas odchodu s upozorněním (funguje i při zavřené appce a zamčeném telefonu).
 - **Zapamatování** — délka směny a nastavení svačiny se drží natrvalo.
 - **[NFC](#nfc-štítek)** — přiložením telefonu k NFC štítku píchneš příchod nebo odchod.
@@ -180,14 +180,7 @@ Tlačítko se samo přepíná podle stavu (Příchod ↔ Odchod), takže se ned�
 
 **Snímky počátečních stavů** — počáteční stavy konta i dovolené se zadávají jako **snímky „stav k datu"** na stránce ⚙ Počáteční stavy. Appka pro každý měsíc vezme **nejbližší předchozí snímek** a od něj počítá. Roční navýšení dovolené (leden) tak zadáš novým snímkem a **zpětně to nerozhodí** starší měsíce.
 
-**Ochrana dat proti vymazání** — data jsou v `localStorage` prohlížeče. **Reset Chrome nebo „Smazat soubory cookie a data webů" je smaže vždy**, i když je úložiště označené jako trvalé (`navigator.storage.persist()` chrání jen před automatickým úklidem při nedostatku místa). Proto appka drží zálohy **mimo prohlížeč**:
-
-- **Průběžná záloha do souboru** — přes File System Access API (Chrome 132+ na Androidu, Chrome/Edge na PC) vybereš jednou soubor a appka do něj zapíše **každé píchnutí i změnu**. Když prohlížeč oprávnění po restartu zapomene, appka si ho řekne při prvním ťuknutí (nebo odkazem **⚠ Povolit zápis zálohy**).
-- **Měsíční záloha** — 1× za kalendářní měsíc samostatný soubor `pichacky-zaloha-RRRR-MM-DD.json` do Stažených. Bez průběžné zálohy navíc i týdně, když se data změnila.
-- **Poslat na Disk / e-mail** — záloha přes systémové sdílení (Disk Google, Gmail…).
-- **Obnova** — když jsou data prázdná, nahoře na hlavní obrazovce je tlačítko **Obnovit ze zálohy**.
-
-Stav je dole na hlavní obrazovce: *💾 poslední záloha před N dny* nebo *✅ průběžná záloha do souboru*.
+**Ochrana dat proti vymazání** — data jsou v `localStorage` prohlížeče a reset Chrome je smaže vždy. Proto appka umí **zálohu na Google Disk**: po přihlášení Googlem (Google Identity Services, scope `drive.appdata`) se každá změna sama uloží do skryté složky aplikace na Disku uživatele (`pichacky.json`) a 1× měsíčně i samostatná kopie (`pichacky-RRRR-MM.json`). Po resetu Chrome nebo na novém telefonu se po přihlášení data sama vrátí (sloučí se s místními). Přístupový token platí hodinu; po vypršení se obnoví při dalším ťuknutí (krátce se ukáže okno Googlu). Bez přihlášení appka 1× měsíčně stáhne zálohu do Stažených. Nastavení: [NAVOD-google-disk.md](NAVOD-google-disk.md), ID klienta v `cloud-config.js`, logika v `cloud.js`.
 
 **Záloha a export** (tlačítko **Záloha** v Historii → stránka Záloha):
 - **Export CSV** — přehled dnů pro Excel (`pichacky.csv`).

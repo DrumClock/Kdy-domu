@@ -1,5 +1,5 @@
 // Jednoduchý offline cache pro appku "Kdy můžu domů?"
-const CACHE = 'kdy-domu-v17';
+const CACHE = 'kdy-domu-v18';
 const ASSETS = [
   'index.html',
   'sdilet.html',
@@ -11,7 +11,9 @@ const ASSETS = [
   'manifest.json',
   'icon-192.png',
   'icon-512.png',
-  'icon-maskable.png'
+  'icon-maskable.png',
+  'cloud.js',
+  'cloud-config.js'
 ];
 
 // při instalaci ulož soubory do cache
@@ -33,6 +35,7 @@ self.addEventListener('activate', e => {
 // nejdřív zkus síť (bez HTTP cache = vždy nejnovější), při výpadku vezmi z cache
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
+  if (new URL(e.request.url).origin !== self.location.origin) return;   // Google/Firebase nech být
   e.respondWith(
     fetch(e.request, { cache: 'no-store' })
       .then(res => {

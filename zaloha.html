@@ -75,11 +75,11 @@
     <section id="protSec">
       <h2><span>🛡</span> Ochrana dat</h2>
       <p id="protTxt">Zjišťuji stav zálohy…</p>
-      <button type="button" class="btn warn" id="permBtn" hidden>⚠ Povolit ukládání zálohy</button>
-      <button type="button" class="btn" id="setupBtn" hidden>Zapnout ochranu dat</button>
-      <button type="button" class="btn sec" id="nowBtn">Zálohovat nyní ↓</button>
+      <button type="button" class="btn" id="loginBtn" hidden>Přihlásit přes Google</button>
+      <button type="button" class="btn sec" id="nowBtn">Zálohovat do souboru ↓</button>
       <button type="button" class="btn sec" id="shareBtn" hidden>Poslat na Disk / e-mail</button>
-      <button type="button" class="btn sec" id="restoreBtn2">Obnovit ze zálohy ↑</button>
+      <button type="button" class="btn sec" id="restoreBtn2">Obnovit ze souboru ↑</button>
+      <button type="button" class="btn sec" id="logoutBtn" hidden style="margin-top:18px;font-size:13px">Odhlásit od Google Disku</button>
     </section>
 
     <section>
@@ -119,6 +119,8 @@
     </div>
   </div>
 
+<script src="cloud-config.js"></script>
+<script src="cloud.js" defer></script>
 <script>
   const pad = n => String(n).padStart(2,'0');
   const ymd = d => d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
@@ -284,51 +286,40 @@
   document.getElementById('importReplace').addEventListener('click', ()=>applyImport('replace'));
   document.getElementById('importCancel').addEventListener('click', ()=>{ importData=null; importDlg.hidden=true; });
   importDlg.addEventListener('click', e=>{ if(e.target===importDlg){ importData=null; importDlg.hidden=true; } });
-  /* ====== Ochrana dat: průběžná záloha do souboru (sdílí nastavení s hlavní stránkou) ====== */
+  /* ====== Ochrana dat: záloha do cloudu (přihlášení Googlem) ====== */
   (function(){
-    const FILE_KEY='kdyDomu.lastFileWrite', BACKUP_KEY='kdyDomu.lastBackup';
-    const fsOk = typeof window.showSaveFilePicker === 'function';
-    let handle = null, state = 'none';   // none | ok | perm
+    const BACKUP_KEY='kdyDomu.lastBackup', CLOUD_KEY='kdyDomu.lastCloud';
     const $ = id => document.getElementById(id);
-    function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open('kdyDomuFS',1); r.onupgradeneeded=()=>r.result.createObjectStore('h'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
-    async function idbGet(k){ const db=await idb(); return new Promise(res=>{ const q=db.transaction('h').objectStore('h').get(k); q.onsuccess=()=>res(q.result||null); q.onerror=()=>res(null); }); }
-    async function idbSet(k,v){ const db=await idb(); return new Promise(res=>{ const t=db.transaction('h','readwrite'); t.objectStore('h').put(v,k); t.oncomplete=()=>res(true); t.onerror=()=>res(false); }); }
+    let st = { configured:false, ready:false, signedIn:false, email:'' };
     const json = () => JSON.stringify(buildBackup('all'), null, 2);
     const name = () => 'pichacky-zaloha-' + ymd(new Date()) + '.json';
     function ago(iso){ const t=Date.parse(iso||''); if(isNaN(t)) return null; const d=Math.floor((Date.now()-t)/86400000); return d<1?'dnes':('před '+d+' '+(d===1?'dnem':'dny')); }
-    async function write(){
-      const w = await handle.createWritable(); await w.write(json()); await w.close();
-      localStorage.setItem(FILE_KEY, new Date().toISOString());
-    }
+    function esc(x){ return String(x).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
     function render(){
       const t = $('protTxt');
-      if(state==='ok') t.innerHTML = '<b class="ok">✅ Zapnuto.</b> Každé píchnutí se samo ukládá do souboru <b>pichacky-zaloha.json</b> (naposledy '+(ago(localStorage.getItem(FILE_KEY))||'dnes')+').';
-      else if(state==='perm') t.innerHTML = '<b class="bad">⚠ Záloha se teď neukládá.</b> Telefon potřebuje znovu povolit ukládání. Ťukni na červené tlačítko a potvrď <b>Povolit</b>.';
-      else if(fsOk) t.innerHTML = '<b class="bad">Vypnuto.</b> Ťukni na <b>Zapnout ochranu dat</b> a v okně potvrď <b>Uložit</b>. Pak se každé píchnutí samo uloží i mimo Chrome.';
-      else { const z=ago(localStorage.getItem(BACKUP_KEY)); t.innerHTML = 'Tento prohlížeč neumí průběžnou zálohu. Appka 1× měsíčně sama stáhne zálohu do Stažených' + (z?' (naposledy '+z+')':'') + '. Ručně zálohuj tlačítkem níže.'; }
-      $('permBtn').hidden = state!=='perm';
-      $('setupBtn').hidden = !(fsOk && state==='none');
+      if(st.configured && st.signedIn){
+        const z = ago(localStorage.getItem(CLOUD_KEY));
+        t.innerHTML = '<b class="ok">☁ Zálohováno na Google Disk.</b> Každá změna se sama uloží k účtu <b>'+esc(st.email)+'</b>'+(z?' (naposledy '+z+')':'')+'. Po resetu Chrome nebo na novém telefonu se jen přihlas a data se vrátí.';
+      } else if(st.configured){
+        t.innerHTML = '<b class="bad">Záloha na Google Disk je vypnutá.</b> Přihlas se Googlem a každé píchnutí se samo uloží. Data pak přežijí reset Chrome i výměnu telefonu.';
+      } else {
+        const z = ago(localStorage.getItem(BACKUP_KEY));
+        t.innerHTML = 'Appka 1× měsíčně sama stáhne zálohu do Stažených' + (z?' (naposledy '+z+')':'') + '. Kdykoliv můžeš zálohovat ručně.';
+      }
+      $('loginBtn').hidden = !(st.configured && st.ready && !st.signedIn);
+      $('logoutBtn').hidden = !(st.configured && st.signedIn);
       let share=false; try{ share=!!(navigator.canShare && navigator.canShare({files:[new File(['{}'],'x.json',{type:'application/json'})]})); }catch(e){}
       $('shareBtn').hidden = !share;
     }
-    async function init(){
-      if(fsOk){ try{ handle = await idbGet('backup'); }catch(e){} }
-      if(handle){
-        let p='granted'; try{ if(handle.queryPermission) p = await handle.queryPermission({mode:'readwrite'}); }catch(e){}
-        state = p==='granted' ? 'ok' : 'perm';
-      }
-      render();
-    }
-    $('permBtn').addEventListener('click', async ()=>{
-      try{ if(await handle.requestPermission({mode:'readwrite'})==='granted'){ await write(); state='ok'; toast('Záloha se zase ukládá ✓'); } }catch(e){ toast('Povolení se nepodařilo'); }
-      render();
+    function hook(){ window.KDCloud.onChange(x => { st = x; render(); }); }
+    if(window.KDCloud) hook(); else window.addEventListener('kdcloud-ready', hook, {once:true});
+    $('loginBtn').addEventListener('click', async ()=>{
+      try{ await window.KDCloud.signIn(); toast('Přihlášeno, vrať se do appky ✓'); }
+      catch(e){ if(!/popup-closed|cancelled/.test(String(e && e.code))) toast('Přihlášení se nepovedlo'); }
     });
-    $('setupBtn').addEventListener('click', async ()=>{
-      try{
-        handle = await window.showSaveFilePicker({ suggestedName:'pichacky-zaloha.json', startIn:'downloads', types:[{description:'Záloha píchaček',accept:{'application/json':['.json']}}] });
-        await idbSet('backup', handle); await write(); state='ok'; toast('Ochrana dat zapnuta ✓');
-      }catch(e){}
-      render();
+    $('logoutBtn').addEventListener('click', async ()=>{
+      if(!confirm('Odhlásit? Data zůstanou v telefonu i v cloudu, jen se přestanou zálohovat.')) return;
+      await window.KDCloud.signOut(); localStorage.removeItem('kdyDomu.cloudSig'); toast('Odhlášeno');
     });
     $('nowBtn').addEventListener('click', ()=>{
       download(name(), json(), 'application/json');
@@ -339,7 +330,7 @@
       try{ await navigator.share({ files:[new File([json()], name(), {type:'application/json'})], title:'Záloha píchaček' }); localStorage.setItem(BACKUP_KEY, new Date().toISOString()); }catch(e){}
     });
     $('restoreBtn2').addEventListener('click', ()=>document.getElementById('importFile').click());
-    init();
+    render();
   })();
 </script>
 </body>
