@@ -1,5 +1,5 @@
 // Jednoduchý offline cache pro appku "Kdy můžu domů?"
-const CACHE = 'kdy-domu-v19';
+const CACHE = 'kdy-domu-v20';
 const ASSETS = [
   'index.html',
   'sdilet.html',
@@ -27,7 +27,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))
+      Promise.all(keys.filter(k => k.startsWith('kdy-domu-') && k !== CACHE).map(k => caches.delete(k)))   // jen naše staré verze, cache ostatních appek na stejné doméně nech být
     )
   );
   self.clients.claim();

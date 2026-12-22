@@ -101,8 +101,7 @@
     onChange(fn){ listeners.push(fn); fn(state()); },
     async signIn(){ await requestToken(false); },
     async signOut(){
-      const t = getToken();
-      try{ if(t && window.google) google.accounts.oauth2.revoke(t, () => {}); }catch(e){}
+      // Bez revoke(): ID klienta sdílí víc appek na drumclock.github.io a revoke by odpojil zálohu všem.
       localStorage.removeItem(TOKEN_KEY); localStorage.removeItem(EMAIL_KEY);
       st.signedIn = false; st.needsAuth = false; st.email = ''; emit();
     },
