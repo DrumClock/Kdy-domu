@@ -170,7 +170,7 @@ Tlačítko se samo přepíná podle stavu (Příchod ↔ Odchod), takže se ned�
 - **Úprava záznamu** — tužka ✎ otevře editor: **typ dne** (dlaždice s ikonami), časy, pracovní doba, svačina a **Zbytek do plné směny**.
 - **Dodatečné dopsání** — tlačítko ➕ v záhlaví (vybereš datum a typ).
 - **Počáteční stavy** konta a dovolené se zadávají tlačítkem **⚙ Počáteční stavy** na hlavní obrazovce — na vlastní stránce jako **snímky „stav k datu"** (stačí 1–2× ročně).
-- Záznamy jde jednotlivě mazat (✕). **Vymazat měsíc** smaže jen právě zobrazený měsíc.
+- Záznamy jde jednotlivě mazat (✕). **Vymazat měsíc** smaže jen právě zobrazený měsíc. Obojí se potvrzuje dvakrát, podruhé opsáním náhodného čtyřmístného PINu.
 
 **Konto přesčasů** — karta **Konto** = kumulativní součet přesčasů do konce zobrazeného měsíce plus **počáteční stav** (tlačítko ⚙ Počáteční stavy, zadáš třeba `+12:00`, klidně i mínus). Náhradní volno z konta čerpá — a protože je součet průběžný, **NV v jednom měsíci ubere z konta našetřeného v jiném**. U **klasické směny** jde do konta celý přesčas; u **zkrácené 6h** směny se do konta počítá **jen práce nad 8 h** (plná směna) a jen ten rozdíl — práce 6–8 h ani dřívější odchod kontem nehýbou. Zobrazený „přesčas" u dne je vždy proti plánu dne. Konto může jít i do mínusu.
 

@@ -463,6 +463,22 @@
     box-shadow:0 24px 50px -18px rgba(0,0,0,.6);
   }
   .dialog-msg{ font-size:15px; color:var(--ink); line-height:1.5; text-align:center; margin-bottom:20px; }
+  .dialog.with-pin{ align-items:flex-start; padding-top:calc(env(safe-area-inset-top) + 9vh); }   /* nahoře, ať ho nezakryje klávesnice */
+  .pin-box{ text-align:center; margin-bottom:20px; }
+  .pin-box[hidden]{ display:none; }
+  .pin-code{
+    font-family:"SFMono-Regular","Consolas",monospace; font-size:34px; font-weight:700; letter-spacing:.25em;
+    padding-left:.25em; color:var(--amber); margin-bottom:12px; -webkit-user-select:none; user-select:none;
+  }
+  #pinInput{
+    width:100%; box-sizing:border-box; background:var(--bg); color:var(--ink);
+    border:1px solid var(--line); border-radius:12px; padding:10px 12px 10px calc(12px + .25em);
+    font-family:"SFMono-Regular","Consolas",monospace; font-size:26px; letter-spacing:.25em; text-align:center;
+  }
+  #pinInput:focus{ outline:none; border-color:var(--amber); }
+  #pinInput.bad{ border-color:var(--red); }
+  .pin-err{ min-height:18px; margin-top:8px; font-size:13px; color:var(--red); }
+  .dialog-actions .act-btn:disabled{ opacity:.35; }
   .dialog-actions{ display:flex; gap:10px; }
   .dialog-actions .act-btn{ flex:1; }
   a.act-btn{ text-decoration:none; display:inline-flex; align-items:center; justify-content:center; }
@@ -702,6 +718,11 @@
   <div class="dialog" id="confirmDlg" hidden>
     <div class="dialog-box">
       <div class="dialog-msg" id="confirmMsg"></div>
+      <div class="pin-box" id="pinBox" hidden>
+        <div class="pin-code" id="pinCode"></div>
+        <input type="text" id="pinInput" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" aria-label="Opiš PIN">
+        <div class="pin-err" id="pinErr" role="alert"></div>
+      </div>
       <div class="dialog-actions">
         <button type="button" class="act-btn" id="confirmCancel">Zrušit</button>
         <button type="button" class="act-btn danger-solid" id="confirmOk">Smazat</button>
@@ -970,15 +991,44 @@
   const confirmMsg   = document.getElementById('confirmMsg');
   const confirmOk    = document.getElementById('confirmOk');
   const confirmCancel= document.getElementById('confirmCancel');
+  const pinBox   = document.getElementById('pinBox');
+  const pinCode  = document.getElementById('pinCode');
+  const pinInput = document.getElementById('pinInput');
+  const pinErr   = document.getElementById('pinErr');
   let confirmResolver = null;
+  let confirmPin = '';   // '' = obyčejné potvrzení, jinak PIN, který se musí opsat
   function askConfirm(msg, okLabel){
     confirmMsg.textContent = msg;
     confirmOk.textContent = okLabel || 'Smazat';
     confirmDlg.hidden = false;
     return new Promise(res => { confirmResolver = res; });
   }
+  // mazání: běžné potvrzení a pak opsání náhodného čtyřmístného PINu (pokaždé jiný)
+  function askDelete(msg, okLabel){
+    return askConfirm(msg, okLabel).then(ok => {
+      if(!ok) return false;
+      const res = askConfirm('Pro smazání opiš PIN', okLabel);
+      confirmPin = String(1000 + Math.floor(Math.random()*9000));
+      pinCode.textContent = confirmPin;
+      pinInput.value = ''; pinErr.textContent = ''; pinInput.classList.remove('bad');
+      pinBox.hidden = false; confirmDlg.classList.add('with-pin');
+      confirmOk.disabled = true;
+      pinInput.focus();
+      return res;
+    });
+  }
+  pinInput.addEventListener('input', () => {
+    const v = pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 4);
+    const bad = v.length === 4 && v !== confirmPin;
+    confirmOk.disabled = v !== confirmPin;
+    pinInput.classList.toggle('bad', bad);
+    pinErr.textContent = bad ? 'PIN nesouhlasí' : '';
+  });
+  pinInput.addEventListener('keydown', e => { if(e.key === 'Enter' && !confirmOk.disabled) closeConfirm(true); });
   function closeConfirm(val){
+    if(val && confirmPin && pinInput.value !== confirmPin) return;
     confirmDlg.hidden = true;
+    confirmPin = ''; pinBox.hidden = true; confirmDlg.classList.remove('with-pin'); confirmOk.disabled = false;
     if(confirmResolver){ confirmResolver(val); confirmResolver = null; }
   }
   confirmOk.addEventListener('click', () => closeConfirm(true));
@@ -1755,7 +1805,7 @@
   clearBtn.addEventListener('click', () => {
     const now = new Date();
     const { y, m } = histMonth || { y: now.getFullYear(), m: now.getMonth() };
-    askConfirm('Vymazat všechny záznamy za ' + monthLabel(y,m) + '?', 'Vymazat').then(ok => {
+    askDelete('Vymazat všechny záznamy za ' + monthLabel(y,m) + '?', 'Vymazat').then(ok => {
       if(!ok) return;
       const store = loadPunch();
       Object.keys(store).forEach(k => { const d=new Date(k+'T00:00:00'); if(d.getFullYear()===y && d.getMonth()===m) delete store[k]; });
@@ -1788,7 +1838,7 @@
     const delB  = e.target.closest('.rec-del');
     if(delB){
       const date = delB.dataset.date;
-      askConfirm('Smazat záznam ' + fmtDate(date) + '?').then(ok => {
+      askDelete('Smazat záznam ' + fmtDate(date) + '?').then(ok => {
         if(!ok) return;
         const store=loadPunch(); delete store[date]; savePunch(store); renderStatus(); renderHistory();
       });
